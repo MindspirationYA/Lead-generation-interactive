@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>1:1-Begleitung anfragen | Mindspiration</title>
+<meta name="theme-color" content="#2f4652">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<style>
+/* Anfrage 1:1-Begleitung (07.12.2026). Gleiche Gestaltung wie der Check-in.
+   Speichert über /.netlify/functions/submit in dieselbe Liste wie Check-in und Kalender (/admin). */
+:root{
+  --bg:#eeede7; --surface:#f9f8f4; --ink:#4a4436; --muted:#6f6753; --rule:#dbd4c2;
+  --gold:#b8975a; --gold-lt:#f3e3bb; --night:#2f4652; --night-ink:#fbf7ec; --night-muted:#d6dcdc; --night-rule:#4a5f69; --sand:#f3ecda; --err:#9c3f3a; --tanne:#3f5c4a;
+  --serif:"Archivo Narrow", "Arial Narrow", Arial, sans-serif;
+  --accent:"Cormorant Garamond", Georgia, serif;
+  --sans:"Montserrat", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%}
+body{margin:0; min-height:100%; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit; color:inherit}
+:focus-visible{outline:2px solid var(--gold); outline-offset:3px}
+.wrap{max-width:560px; margin:0 auto; padding-left:max(22px, env(safe-area-inset-left,0px)); padding-right:max(22px, env(safe-area-inset-right,0px))}
+
+.dark{background:linear-gradient(170deg,#1f3540 0%,#2f4652 55%,#3c5560 100%); color:var(--night-ink)}
+.intro{min-height:100vh; min-height:100dvh; display:flex; flex-direction:column}
+.intro .wrap{flex:1; display:flex; flex-direction:column; justify-content:center; padding-top:28px; padding-bottom:36px}
+.wordmark{font-family:var(--accent); font-style:italic; font-weight:500; font-size:34px; text-align:center; color:var(--gold-lt); margin:0 0 30px}
+.wordmark::after{content:""; display:block; width:46px; height:1px; background:var(--gold); margin:12px auto 0}
+.intro h1{font-family:var(--serif); font-weight:700; font-size:clamp(36px,10vw,52px); line-height:1.04; margin:0 0 16px; text-align:center; text-wrap:balance}
+.intro .lede{color:var(--night-muted); text-align:center; margin:0 auto 28px; max-width:26em; text-wrap:balance}
+.intro .meta{display:flex; justify-content:center; gap:18px; font-size:13px; color:#c3cccd; margin-bottom:28px; flex-wrap:wrap}
+
+.btn{display:inline-flex; align-items:center; justify-content:center; min-height:54px; padding:0 30px; border-radius:30px; border:0; background:var(--gold-lt); color:#2f4652; font-weight:600; font-size:16px; letter-spacing:.02em; cursor:pointer; text-decoration:none; width:100%; text-align:center}
+.btn:active{transform:translateY(1px)}
+.q .btn{background:var(--night); color:#fbf7ec}
+.btn[disabled]{opacity:.4; cursor:not-allowed}
+.btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--rule)}
+.dark .btn.ghost{color:var(--night-ink); border-color:var(--night-rule)}
+.intro .btn{max-width:340px; margin:0 auto}
+
+.top{position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:var(--bg); padding:14px 0 10px}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--bg)}
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13px; color:var(--muted)}
+.back{background:none; border:0; padding:8px 0; cursor:pointer; color:var(--muted)}
+.track{height:3px; background:var(--rule); border-radius:2px; overflow:hidden; margin-top:10px}
+.fill{height:100%; background:var(--gold); width:0; transition:width .35s ease}
+.q{padding-top:26px; padding-bottom:40px}
+.q .part{font-size:13px; color:var(--gold); margin:0 0 10px; font-weight:500}
+.q h2{font-family:var(--serif); font-weight:700; font-size:clamp(27px,7.2vw,34px); line-height:1.14; margin:0 0 10px; text-wrap:balance}
+.q .hint{color:var(--muted); font-size:15px; margin:0 0 22px}
+.opts{display:grid; gap:10px}
+.opt{display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:15px 18px; font-size:16px; line-height:1.45; cursor:pointer; transition:border-color .15s, background .15s}
+@media (hover:hover){ .opt:hover{border-color:var(--gold)} }
+.opt[aria-pressed="true"]{border-color:var(--gold); background:var(--sand); box-shadow:inset 3px 0 0 var(--gold)}
+.field .in{display:flex; align-items:center; background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:0 16px; min-height:54px}
+.field .in:focus-within{border-color:var(--gold)}
+.field input{flex:1; border:0; background:transparent; min-height:52px; font-size:17px; outline:none; min-width:0}
+.field textarea{width:100%; min-height:150px; resize:vertical; background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:14px 16px; font-size:16px; line-height:1.5; outline:none}
+.field textarea:focus{border-color:var(--gold)}
+.field .err{font-size:13px; color:var(--err); margin:8px 0 0; display:none}
+.field.bad .in,.field.bad textarea{border-color:var(--err)}
+.field.bad .err{display:block}
+.next{margin-top:24px; display:grid; gap:10px}
+.skip{background:none; border:0; color:var(--muted); text-decoration:underline; text-underline-offset:3px; cursor:pointer; padding:8px; font-size:15px}
+.check{display:flex; gap:12px; align-items:flex-start; font-size:14px; line-height:1.5; color:var(--muted); cursor:pointer; background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:16px}
+.check input{flex:none; width:22px; height:22px; margin:1px 0 0; accent-color:var(--tanne)}
+.check a{color:var(--ink)}
+.check-wrap.bad .check{border-color:var(--err)}
+.check-err{font-size:13px; color:var(--err); margin:8px 0 0; display:none}
+.check-wrap.bad .check-err{display:block}
+.note{font-size:13px; color:var(--muted); text-align:center; margin:14px 0 0}
+.fehler{background:#f6e4e1; color:var(--err); border-radius:12px; padding:12px 14px; font-size:14px; margin:16px 0 0}
+
+.res-hero{padding:48px 0 40px}
+.res-hero .wordmark{font-size:26px; margin-bottom:26px}
+.res-hero h1{font-family:var(--serif); font-weight:700; font-size:clamp(34px,9.5vw,48px); line-height:1.06; margin:0 0 16px; text-wrap:balance}
+.res-hero p{color:#e3e8e6; margin:0 0 12px}
+.res-hero .tag{font-family:var(--accent); font-style:italic; font-weight:500; font-size:21px; line-height:1.35; color:var(--gold-lt)}
+section.block{padding:34px 0 40px}
+section.block h3{font-family:var(--serif); font-weight:700; font-size:28px; line-height:1.15; margin:0 0 6px}
+section.block .lead{color:var(--muted); margin:0 0 20px}
+.cal{background:var(--surface); border:1px solid var(--rule); border-radius:14px; overflow:hidden; min-height:200px}
+.cal .termin{min-width:280px; height:1050px}
+.cal-alt{font-size:14px; color:var(--muted); margin:14px 0 0; text-align:center}
+.cal-alt a{color:var(--ink)}
+.angebote{display:grid; gap:12px}
+.angebot{display:block; background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:18px 20px; text-decoration:none; color:inherit}
+.angebot b{display:block; font-family:var(--serif); font-size:22px; font-weight:700; line-height:1.2}
+.angebot span{display:block; color:var(--muted); font-size:15px; margin:4px 0 12px}
+.angebot em{font-style:normal; font-weight:600; color:var(--night)}
+@media (hover:hover){ .angebot:hover{border-color:var(--gold)} }
+.nw{white-space:nowrap}
+.insta{color:var(--muted); font-size:15px; margin:22px 0 0}
+.insta a{color:var(--ink)}
+@media (prefers-reduced-motion: reduce){ .fill{transition:none} }
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<!-- Für die Mail-Benachrichtigung bei passenden Anfragen (Netlify Forms). Enthält nur den Vornamen. -->
+<form name="anfrage-passt" data-netlify="true" netlify-honeypot="feld-x" hidden>
+  <input name="vorname"><input name="hinweis"><input name="feld-x">
+</form>
+
+<script>
+/* ================= Inhalte ================= */
+const COACH = "mindspiration";                    // muss zu COACH_SLUG auf Netlify passen
+const QUELLE = { id: "anfrage-1zu1", title: "1:1-Anfrage" };
+const CALENDLY = "https://calendly.com/yaaaaaassi/wegweiser-call";
+const LINKS = {
+  kalender: "https://kalender.mindspiration.co/?utm_source=anfrage",
+  webinar: "https://www.mindspiration.co/visionboard?utm_source=anfrage",
+  instagram: "https://instagram.com/mindspiration_"
+};
+const DATENSCHUTZ = "https://www.mindspiration.co/datenschutz";
+const EINWILLIGUNG = "Ich bin einverstanden, dass Yassi von Mindspiration meine Angaben und Antworten speichert, um meine Anfrage zu prüfen und mich dazu per E-Mail oder WhatsApp zu kontaktieren. Ich kann das jederzeit widerrufen. Mehr dazu in der {link}.";
+
+const T1 = "Teil 1 von 3 · Damit ich dich erreiche", T2 = "Teil 2 von 3 · Wo du gerade stehst", T3 = "Teil 3 von 3 · Bereit für den nächsten Schritt";
+const FRAGEN = [
+  { id:"name", part:T1, type:"text", q:"Wie heißt du?", ph:"Dein Vorname", auto:"given-name", err:"Magst du mir noch deinen Vornamen verraten?" },
+  { id:"email", part:T1, type:"email", q:"Unter welcher E-Mail-Adresse erreiche ich dich?", ph:"name@beispiel.de", auto:"email", err:"Diese E-Mail-Adresse sieht noch nicht ganz richtig aus." },
+  { id:"whatsapp", part:T1, type:"tel", q:"Und unter welcher Nummer erreiche ich dich per WhatsApp?", hint:"Mit Ländervorwahl, zum Beispiel +49 170 1234567.", ph:"+49 …", auto:"tel", err:"Bitte gib deine Nummer mit Ländervorwahl ein." },
+  { id:"instagram", part:T1, type:"text", optional:true, q:"Wie heißt du auf Instagram?", hint:"Freiwillig, du kannst diese Frage auch überspringen.", ph:"@deinname", auto:"off" },
+  { id:"bereich", part:T2, type:"choice", q:"In welchem Bereich deines Lebens steckst du gerade am meisten fest?",
+    opts:["Beziehung und Liebe","Familie oder Freundschaften","Beruf","Selbstwert","Entscheidungen treffen","Eigene Bedürfnisse und Grenzen","Lebensrichtung","Etwas anderes"] },
+  { id:"situation", part:T2, type:"long", q:"Erzähl mir kurz, was gerade bei dir los ist.", hint:"Ein paar Sätze reichen. Schreib einfach, wie es dir in den Sinn kommt." },
+  { id:"dauer", part:T2, type:"choice", q:"Wie lange fühlst du dich schon so?", opts:["Unter 3 Monate","3 bis 6 Monate","6 bis 12 Monate","Über ein Jahr"] },
+  { id:"versucht", part:T2, type:"long", q:"Was hast du schon versucht, um etwas zu verändern?", hint:"Auch „noch nichts“ ist eine ehrliche Antwort." },
+  { id:"ziel", part:T2, type:"long", q:"Stell dir vor, es sind 3 Monate vergangen und du bist richtig froh, dass du losgegangen bist. Was hat sich verändert?",
+    hint:"Zum Beispiel: Ich weiß wieder, was mir wichtig ist. Ich treffe Entscheidungen, ohne ewig zu zweifeln. Ich fühle mich wieder wie ich selbst." },
+  { id:"ohne", part:T2, type:"long", q:"Was passiert, wenn sich in den nächsten 6 Monaten nichts verändert?", hint:"Sei ruhig ganz ehrlich zu dir." },
+  { id:"bereit", part:T3, type:"choice", q:"Bist du bereit, aktiv an dir zu arbeiten, auch wenn es manchmal unbequem wird?", opts:["Ja, absolut","Ich glaube schon","Eher nicht"] },
+  { id:"investiert", part:T3, type:"choice", q:"Hast du schon einmal in dich selbst investiert?",
+    opts:["Ja, in Coaching oder Mentoring","Ja, in Workshops, Seminare oder Retreats","Ja, in Online-Kurse oder Bücher","Nein, noch nie"] },
+  { id:"investition", part:T3, type:"choice", q:"Wie viel möchtest du insgesamt in die nächsten 3 Monate deines Lebens investieren?",
+    hint:"Gemeint ist der Betrag für alle 3 Monate zusammen, nicht pro Monat.", opts:["Unter 500 €","500 bis 1.000 €","1.000 bis 2.000 €","2.000 bis 3.000 €","Über 3.000 €"] },
+  { id:"start", part:T3, type:"choice", q:"Wenn wir gut zusammenpassen: Wann möchtest du starten?",
+    opts:["Sofort","In den nächsten 2 Wochen","In den nächsten 1 bis 3 Monaten","Ich schaue mich gerade nur um"] },
+  { id:"entscheidung", part:T3, type:"choice", q:"Triffst du diese Entscheidung allein?", opts:["Ja","Ich bespreche das mit meinem Partner oder meiner Familie"] }
+];
+
+/* Wer zum Call kommt: bereit (Ja, absolut / Ich glaube schon) UND Investition ab 1.000 € UND nicht „nur umschauen“. */
+function passt(a){
+  return (a.bereit === 0 || a.bereit === 1) && a.investition >= 2 && a.start !== 3;
+}
+
+/* ================= Ablauf ================= */
+const app = document.getElementById("app");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const KEY = "mindspiration-anfrage-1zu1-v1";
+let st = { step:-1, a:{}, fertig:null };
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.a) st = s; } catch(e){}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} };
+const N = FRAGEN.length;          // Schritte: -1 Start, 0..N-1 Fragen, N Einwilligung, N+1 Ergebnis
+const vorname = () => String(st.a.name || "").trim().split(/\s+/)[0] || "";
+
+function render(){
+  window.scrollTo(0,0);
+  if (st.fertig) return ergebnis();
+  if (st.step < 0) return start();
+  if (st.step < N) return frage();
+  return abschluss();
+}
+
+function start(){
+  const weiter = Object.keys(st.a).length > 0;
+  app.innerHTML = `
+  <div class="intro dark"><div class="wrap">
+    <p class="wordmark">Mindspiration</p>
+    <h1>Lass uns schauen, ob wir zusammenpassen</h1>
+    <p class="lede">Deine Anfrage für meine <span class="nw">1:1-Begleitung</span>. Das dauert etwa 3 Minuten und ich lese jede Anfrage persönlich.</p>
+    <div class="meta"><span>15 kurze Fragen</span><span>etwa 3 Minuten</span><span>unverbindlich</span></div>
+    <button class="btn" id="los">${weiter ? "Da weitermachen, wo du warst" : "Los geht's"}</button>
+    ${weiter ? `<button class="btn ghost" id="neu" style="max-width:340px;margin:10px auto 0">Von vorn beginnen</button>` : ""}
+  </div></div>`;
+  document.getElementById("los").onclick = () => { st.step = weiter ? ersteOffene() : 0; save(); render(); };
+  const n = document.getElementById("neu");
+  if (n) n.onclick = () => { st = { step:0, a:{}, fertig:null }; save(); render(); };
+}
+function ersteOffene(){ for (let i=0;i<N;i++){ const f = FRAGEN[i]; if (!f.optional && (st.a[f.id] === undefined || st.a[f.id] === "")) return i; } return N; }
+
+function kopf(i){
+  return `<div class="top"><div class="wrap">
+    <div class="topbar"><button class="back" id="back">← Zurück</button><span>${i < N ? `${i+1} von ${N}` : "Fast geschafft"}</span></div>
+    <div class="track"><div class="fill" style="width:${Math.round(i/(N+1)*100)}%"></div></div>
+  </div></div>`;
+}
+function fortschritt(i){ requestAnimationFrame(() => { const f = app.querySelector(".fill"); if (f) f.style.width = Math.round((i+1)/(N+1)*100) + "%"; }); }
+
+function pruefe(f, v){
+  if (!v) return !!f.optional;
+  if (f.type === "email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  if (f.type === "tel") return v.replace(/\D/g,"").length >= 7;
+  return true;
+}
+
+function frage(){
+  const i = st.step, f = FRAGEN[i], cur = st.a[f.id];
+  let body = "";
+  if (f.type === "choice"){
+    body = `<div class="opts">` + f.opts.map((o,k) => `<button class="opt" data-v="${k}" aria-pressed="${cur===k}">${esc(o)}</button>`).join("") + `</div>`;
+  } else {
+    const feld = f.type === "long"
+      ? `<textarea id="v" rows="6">${esc(cur||"")}</textarea>`
+      : `<div class="in"><input id="v" type="${f.type === "tel" ? "tel" : f.type === "email" ? "email" : "text"}" inputmode="${f.type === "tel" ? "tel" : f.type === "email" ? "email" : "text"}" autocomplete="${f.auto||"on"}" placeholder="${esc(f.ph||"")}" value="${esc(cur||"")}" enterkeyhint="next"></div>`;
+    body = `<div class="field" id="fw">${feld}<p class="err">${esc(f.err || "Magst du hier noch kurz etwas schreiben?")}</p></div>
+      <div class="next"><button class="btn" id="weiter">Weiter</button>${f.optional ? `<button class="skip" id="skip">Überspringen</button>` : ""}</div>`;
+  }
+  app.innerHTML = kopf(i) + `<div class="wrap q"><p class="part">${esc(f.part)}</p><h2>${esc(f.q)}</h2>${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : `<div style="height:14px"></div>`}${body}</div>`;
+  fortschritt(i);
+  document.getElementById("back").onclick = () => { st.step = i-1; save(); render(); };
+  app.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    st.a[f.id] = Number(b.dataset.v); save();
+    app.querySelectorAll(".opt").forEach(x => x.setAttribute("aria-pressed", x === b));
+    setTimeout(() => { st.step = i+1; save(); render(); }, 220);
+  });
+  const w = document.getElementById("weiter");
+  if (w){
+    const el = document.getElementById("v");
+    const go = () => {
+      let v = el.value.trim(); if (f.id === "instagram") v = v.replace(/^@/,"");
+      const ok = pruefe(f, v);
+      document.getElementById("fw").classList.toggle("bad", !ok);
+      if (!ok) return el.focus();
+      st.a[f.id] = v; st.step = i+1; save(); render();
+    };
+    w.onclick = go;
+    el.oninput = () => { st.a[f.id] = el.value; save(); document.getElementById("fw").classList.remove("bad"); };
+    if (f.type !== "long") el.onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); go(); } };
+    if (!cur && f.type !== "long") setTimeout(() => el.focus(), 60);
+    const s = document.getElementById("skip");
+    if (s) s.onclick = () => { st.a[f.id] = ""; st.step = i+1; save(); render(); };
+  }
+}
+
+function abschluss(){
+  const name = vorname();
+  app.innerHTML = kopf(N) + `<div class="wrap q">
+    <p class="part">Fast geschafft</p>
+    <h2>Danke${name ? ", " + esc(name) : ""}. Noch ein Häkchen, dann ist deine Anfrage bei mir.</h2>
+    <div style="height:14px"></div>
+    <div class="check-wrap" id="cw">
+      <label class="check"><input type="checkbox" id="ok"><span>${esc(EINWILLIGUNG).replace("{link}", `<a href="${DATENSCHUTZ}" target="_blank" rel="noopener">Datenschutzerklärung</a>`)}</span></label>
+      <p class="check-err">Bitte bestätige kurz dein Einverständnis.</p>
+    </div>
+    <div class="next"><button class="btn" id="senden">Anfrage senden</button></div>
+    <div id="meldung"></div>
+    <p class="note">Deine Angaben werden nicht weitergegeben oder verkauft.</p>
+  </div>`;
+  fortschritt(N);
+  document.getElementById("back").onclick = () => { st.step = N-1; save(); render(); };
+  document.getElementById("ok").onchange = () => document.getElementById("cw").classList.remove("bad");
+  document.getElementById("senden").onclick = senden;
+}
+
+async function senden(){
+  const ok = document.getElementById("ok"), btn = document.getElementById("senden");
+  if (!ok.checked){ document.getElementById("cw").classList.add("bad"); return; }
+  const fehlt = ersteOffene(); if (fehlt < N){ st.step = fehlt; save(); return render(); }
+  btn.disabled = true; btn.textContent = "Einen Moment …";
+  const a = st.a, qual = passt(a);
+  const text = f => f.type === "choice" ? f.opts[a[f.id]] : (a[f.id] || "");
+  const payload = {
+    coach: COACH, assessment: QUELLE.id, assessment_title: QUELLE.title,
+    lead: {
+      name: String(a.name).trim(), email: String(a.email).trim(), whatsapp: String(a.whatsapp).trim(), instagram: a.instagram || "",
+      consent: "ja", consent_text: EINWILLIGUNG.replace("{link}", "Datenschutzerklärung"), consent_at: new Date().toISOString()
+    },
+    pattern: qual ? "qualifiziert" : "nicht-qualifiziert",
+    pattern_label: qual ? "Qualifiziert" : "Nicht qualifiziert",
+    picks: { investition: text(FRAGEN.find(f => f.id === "investition")), investition_stufe: a.investition, start: text(FRAGEN.find(f => f.id === "start")), bereich: text(FRAGEN.find(f => f.id === "bereich")) },
+    scores: {},
+    answers: FRAGEN.slice(4).map((f, k) => ({ n: k+5, part: f.part.split(" · ")[1] || "", question: f.q, answer: text(f) })),
+    meta: { ref: document.referrer || "", ua: navigator.userAgent, page: location.href }
+  };
+  let gespeichert = false;
+  for (let versuch = 0; versuch < 3 && !gespeichert; versuch++){
+    try {
+      const r = await fetch("/.netlify/functions/submit", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payload) });
+      gespeichert = r.ok;
+    } catch(e){}
+    if (!gespeichert) await new Promise(r => setTimeout(r, 900));
+  }
+  if (!gespeichert){
+    btn.disabled = false; btn.textContent = "Noch einmal senden";
+    document.getElementById("meldung").innerHTML = `<p class="fehler">Das hat gerade leider nicht geklappt. Prüf kurz deine Internetverbindung und versuch es noch einmal. Deine Antworten bleiben gespeichert.</p>`;
+    return;
+  }
+  if (qual){   // kurze Mail an Yassi über Netlify Forms, nur mit Vornamen
+    try { await fetch("/anfrage/", { method:"POST", headers:{ "Content-Type":"application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ "form-name":"anfrage-passt", vorname: vorname(), hinweis: "Neue passende 1:1-Anfrage. Alle Antworten stehen im Admin." }).toString() }); } catch(e){}
+  }
+  st = { step: N+1, a: { name: a.name, email: a.email }, fertig: qual ? "passt" : "anders" }; save();
+  render();
+}
+
+/* Welche kostenlosen Angebote es gerade gibt (nach deutschem Datum) */
+function heuteBerlin(){ return new Intl.DateTimeFormat("en-CA", { timeZone:"Europe/Berlin", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date()); }
+function angebote(){
+  const t = heuteBerlin(), out = [];
+  if (t <= "2026-12-24") out.push({ url: LINKS.kalender, titel: "Mein Online-Adventskalender", text: "„Halt und Richtung im Dezember“: jeden Tag ein kleiner Moment nur für dich.", knopf: "Zum Kalender" });
+  if (t <= "2026-12-28") out.push({ url: LINKS.webinar, titel: "Mein kostenloses Vision-Board-Webinar", text: "Am 28. Dezember schauen wir gemeinsam, wohin dein nächstes Jahr gehen darf.", knopf: "Kostenlos anmelden" });
+  return out;
+}
+
+function ergebnis(){
+  const name = vorname(), passtGut = st.fertig === "passt";
+  if (passtGut){
+    const url = new URL(CALENDLY);
+    url.searchParams.set("utm_source", "anfrage");
+    if (st.a.name) url.searchParams.set("name", String(st.a.name).trim());
+    if (st.a.email) url.searchParams.set("email", String(st.a.email).trim());
+    app.innerHTML = `
+    <div class="res-hero dark"><div class="wrap">
+      <p class="wordmark">Mindspiration</p>
+      <h1>Danke für deine Anfrage${name ? ", " + esc(name) : ""}🤍</h1>
+      <p class="tag">Nach deinen Antworten könntest du richtig gut in meine <span class="nw">1:1-Begleitung</span> passen.</p>
+      <p>Lass uns persönlich sprechen: Such dir einen Termin für deinen kostenlosen Wegweiser-Call aus.</p>
+      <p>In 30 Minuten schauen wir gemeinsam, wo du gerade stehst, wo du hinwillst und was dir auf dem Weg dahin noch fehlt. So gehst du auf jeden Fall mit mehr Klarheit aus dem Gespräch, ganz egal, wie du dich danach entscheidest. Der Call ist kostenlos und unverbindlich.</p>
+    </div></div>
+    <section class="block"><div class="wrap">
+      <h3>Such dir deinen Termin aus</h3>
+      <p class="lead">Wegweiser-Call · 30 Minuten · kostenlos</p>
+      <div class="cal"><div class="termin" id="calendly"></div></div>
+      <p class="cal-alt">Der Kalender lädt nicht? <a href="${esc(url.toString())}" target="_blank" rel="noopener">Hier geht es direkt zur Terminauswahl.</a></p>
+    </div></section>`;
+    const s = document.createElement("script");
+    s.src = "https://assets.calendly.com/assets/external/widget.js"; s.async = true;
+    // Name und E-Mail werden im Kalender vorausgefüllt, damit sie nichts doppelt tippen muss
+    // Calendly liest Leerzeichen nur als %20 richtig (nicht als +), deshalb von Hand zusammengesetzt
+    const calUrl = CALENDLY + "?utm_source=anfrage" + (st.a.name ? "&name=" + encodeURIComponent(String(st.a.name).trim()) : "") + (st.a.email ? "&email=" + encodeURIComponent(String(st.a.email).trim()) : "");
+    s.onload = () => { try { window.Calendly.initInlineWidget({ url: calUrl, parentElement: document.getElementById("calendly") }); } catch(e){} };
+    document.body.appendChild(s);
+  } else {
+    const a = angebote();
+    app.innerHTML = `
+    <div class="res-hero dark"><div class="wrap">
+      <p class="wordmark">Mindspiration</p>
+      <h1>Danke, dass du dir die Zeit genommen hast${name ? ", " + esc(name) : ""}🤍</h1>
+      <p>Ich lese jede Anfrage persönlich. Aus meiner Sicht ist eine 1:1-Begleitung für dich gerade noch nicht der passende Schritt.</p>
+      <p>Ich bin mir aber sehr sicher, dass dich meine kostenlosen Inhalte genau da abholen, wo du gerade stehst. Sie geben dir das mit an die Hand, was du in dieser Phase jetzt brauchst.</p>
+    </div></div>
+    <section class="block"><div class="wrap">
+      ${a.length ? `<div class="angebote">${a.map(o => `<a class="angebot" href="${esc(o.url)}" target="_blank" rel="noopener"><b>${esc(o.titel)}</b><span>${esc(o.text)}</span><em>${esc(o.knopf)} →</em></a>`).join("")}</div>` : ""}
+      <p class="insta">Auf Instagram unter <a href="${LINKS.instagram}" target="_blank" rel="noopener">@mindspiration_</a> teile ich außerdem jede Woche Impulse für deinen Weg.</p>
+    </div></section>`;
+  }
+}
+
+render();
+</script>
+</body>
+</html>
