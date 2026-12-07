@@ -101,6 +101,21 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .los .gew{margin:10px 0; padding-left:20px}
 .los .gew li{margin:6px 0}
 .los .gew .btn{margin-left:6px}
+.chip.web{background:var(--night); color:var(--night-ink)}
+.chip.com{background:var(--gold); color:#fff}
+.chip.call{background:var(--gold-lt); color:var(--ink)}
+.chip.nq{background:var(--rule); color:var(--ink)}
+.zwei{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+@media (max-width:420px){ .zwei{grid-template-columns:1fr} }
+.filter{display:flex; flex-wrap:wrap; gap:8px}
+.filter button{background:var(--surface); border:1px solid var(--rule); border-radius:20px; padding:8px 14px; font:inherit; font-size:14px; color:var(--ink); cursor:pointer; min-height:38px}
+.filter button.on{background:var(--ink); border-color:var(--ink); color:var(--surface)}
+.filter-note{font-size:12px; color:var(--muted); margin:-6px 0 14px}
+.chip.aus{background:var(--muted); color:#fff}
+.versteckt-zeile{display:flex; justify-content:flex-end; margin:-4px 0 12px}
+.linkbtn{background:none; border:0; padding:4px 0; color:var(--muted); font-size:14px; text-decoration:underline; text-underline-offset:3px; cursor:pointer}
+.linkbtn:hover{color:var(--ink)}
+.aus-hinweis{background:var(--sand); border-radius:12px; padding:10px 14px; font-size:14px; margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -115,7 +130,11 @@ const dimLabel = k => { for (const a of Object.values(AS)) if (a.dimensions && a
 const EXTRA = { teilnahme_at:"Teilnahme am", consent:"Einwilligung", consent_text:"Einwilligungstext", consent_at:"Eingewilligt am", kontakt:"Kontakt erlaubt", kontakt_text:"Einwilligungstext", kontakt_at:"Kontakt erlaubt am", zugang_at:"Angemeldet am" };
 const isCal = l => l.assessment_id === "adventskalender";
 const isLos = l => l.assessment_id === "verlosung";
-const isQuiz = l => !isCal(l) && !isLos(l);
+const isAnf = l => l.assessment_id === "anfrage-1zu1";   // Anfrage 1:1-Begleitung (07.12.2026)
+const isQuiz = l => !isCal(l) && !isLos(l) && !isAnf(l);
+const anfQual = l => l.pattern === "qualifiziert";
+const anfInv = l => (l.picks && l.picks.investition) || "";
+const anfStufe = l => (l.picks && typeof l.picks.investition_stufe === "number") ? l.picks.investition_stufe : -1;
 /* ---------- Verlosung Klarheits-Call ----------
    Teilnahme bis 26.12.2026, 23:59 Uhr deutscher Zeit (= 22:59:59 UTC). Ziehung ab 27.12.
    KLARHEIT_LINK: Link zur Google-Kalender-Buchungsseite „Klarheits-Call“ HIER EINTRAGEN, sobald er angelegt ist. */
@@ -125,7 +144,7 @@ const KLARHEIT_LINK = "https://calendar.google.com/calendar/appointments/schedul
 const LOS_KEY = () => `ica-admin-verlosung-${(session && session.coach) || "site"}`;
 function losTeilnehmerinnen(){
   const byMail = new Map();
-  [...data.leads].filter(l => isLos(l) && l.email && l.created_at >= LOS_START && l.created_at <= LOS_SCHLUSS)
+  [...data.leads].filter(l => isLos(l) && !isHidden(l) && l.email && l.created_at >= LOS_START && l.created_at <= LOS_SCHLUSS)
     .sort((a,b) => String(a.created_at).localeCompare(String(b.created_at)))
     .forEach(l => { const k = l.email.trim().toLowerCase(); if (!byMail.has(k)) byMail.set(k, l); });
   return [...byMail.values()];
@@ -144,7 +163,7 @@ function losZiehen(n){
 function renderLos(){
   const box = document.getElementById("los"); if (!box) return;
   const t = losTeilnehmerinnen();
-  if (!t.length && !data.leads.some(isLos)){ box.hidden = true; return; }
+  if (!t.length && !data.leads.some(l => isLos(l) && !isHidden(l))){ box.hidden = true; return; }
   box.hidden = false;
   let gezogen = []; try { gezogen = JSON.parse(localStorage.getItem(LOS_KEY()) || "[]"); } catch(e){}
   const gew = gezogen.map(id => data.leads.find(l => l.id === id)).filter(Boolean);
@@ -164,7 +183,47 @@ const kontaktChip = l => (l.lead_extra && l.lead_extra.kontakt === "ja") ? `<spa
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const SESSION = "ica-admin-session";
-let session = null, data = { coach:null, leads:[] }, view = { q:"", assessment:"", pattern:"" };
+let session = null, data = { coach:null, leads:[], hidden:[], webinar:{}, community:{}, calls:[] }, view = { q:"", assessment:"", pattern:"", aus:false, status:"", inv:"", sort:"neu" };
+/* Webinar + Community (02.12.2026): Die nächtliche Übertragung schreibt, wer über den Kalender NEU zum
+   Webinar (systeme.io-Tag „Anmeldung Webinar (2026)“) oder in die Community kam, mit Datum.
+   Wegweiser-Call: markiert Yassi selbst (Speicher "wegweiser"), gilt für alle Einträge derselben Frau. */
+const isWeb = l => !!(data.webinar || {})[l.id];
+const comSeit = l => (data.community || {})[l.id] || "";
+const lokalCall = new Map();
+const callMark = l => { const o = lokalCall.get(l.id); if (o && Date.now() - o.t < 120000) return o.an; return (data.calls || []).includes(l.id); };
+const hatCall = l => data.leads.some(x => mailKey(x) === mailKey(l) && callMark(x));
+const tagKurz = iso => new Date(iso).toLocaleDateString("de-DE", { day:"numeric", month:"short", timeZone:"Europe/Berlin" });
+async function setzeCall(l, an){
+  const ziele = an ? [l] : data.leads.filter(x => mailKey(x) === mailKey(l) && callMark(x));
+  for (const x of ziele){
+    const r = await api({ pin: session.pin, action: an ? "call" : "kein-call", id: x.id });
+    if (!r.ok) return toast(r.error, 3500);
+    lokalCall.set(x.id, { an, t: Date.now() });
+    data.calls = (data.calls || []).filter(y => y !== x.id).concat(an ? [x.id] : []);
+  }
+  openLead(l.id); renderApp(); document.getElementById("sheet").classList.add("on");
+  toast(an ? "Als Wegweiser-Call markiert" : "Markierung entfernt");
+}
+const QUELLE = { adventskalender:"Adventskalender", verlosung:"Gewinnspiel", "anfrage-1zu1":"1:1-Anfrage" };
+const quelleName = l => QUELLE[l.assessment_id] || l.assessment_title || l.assessment_id;
+/* ---------- Ausblenden (30.11.2026) ----------
+   Ausgeblendete Einträge zählen nicht mit, kommen nicht in den Export und nicht in die Verlosung.
+   Gelöscht wird nichts: „Wieder einblenden“ holt sie zurück. Die Liste liegt auf dem Server
+   (Speicher "ausgeblendet"), gilt also auf jedem Gerät. Netlify braucht bis zu einer Minute, bis eine
+   Änderung überall ankommt; so lange gilt die eigene Änderung hier im Browser vorrangig. */
+const lokalAus = new Map();
+const isHidden = l => { const o = lokalAus.get(l.id); if (o && Date.now() - o.t < 120000) return o.aus; return (data.hidden || []).includes(l.id); };
+const mailKey = l => l.email ? String(l.email).trim().toLowerCase() : "id:" + l.id;
+const einmal = leads => new Set(leads.map(mailKey)).size;   // jede Frau (E-Mail) zählt einmal
+async function setzeAus(l, aus){
+  const r = await api({ pin: session.pin, action: aus ? "ausblenden" : "einblenden", id: l.id });
+  if (!r.ok) return toast(r.error, 3500);
+  lokalAus.set(l.id, { aus, t: Date.now() });
+  data.hidden = (data.hidden || []).filter(x => x !== l.id).concat(aus ? [l.id] : []);
+  document.getElementById("sheet").classList.remove("on");
+  if (!data.leads.some(isHidden)) view.aus = false;
+  renderApp(); toast(aus ? "Ausgeblendet" : "Wieder eingeblendet");
+}
 try { session = JSON.parse(sessionStorage.getItem(SESSION) || "null"); } catch(e){}
 const seenKey = () => `ica-admin-seen-${(session && session.coach) || "site"}`;
 const lastSeen = () => { try { return localStorage.getItem(seenKey()) || ""; } catch(e){ return ""; } };
@@ -172,7 +231,7 @@ const lastSeen = () => { try { return localStorage.getItem(seenKey()) || ""; } c
 function renderLogin(msg){
   app.innerHTML = `
   <div class="login"><form class="card" id="login">
-    <h1>Leads</h1><p>Gib deine PIN ein, um deine Leads aus Check-in und Adventskalender zu sehen.</p>
+    <h1>Leads</h1><p>Gib deine PIN ein, um deine Leads aus Check-in, Adventskalender und 1:1-Anfragen zu sehen.</p>
     <label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password">
     <button class="btn" type="submit" id="go">Anmelden</button>
     <p class="err" id="err">${esc(msg||"")}</p>
@@ -199,45 +258,71 @@ async function api(body){
 
 const fmt = iso => { const d = new Date(iso); return d.toLocaleDateString("de-DE", { day:"numeric", month:"short" }) + " " + d.toLocaleTimeString("de-DE", { hour:"2-digit", minute:"2-digit" }); };
 const wa = n => "https://wa.me/" + String(n||"").replace(/\D/g, "");
-const filtered = () => data.leads.filter(l =>
-  (!view.assessment || l.assessment_id === view.assessment) &&
+const sortiert = arr => view.assessment === "anfrage-1zu1" && view.sort === "inv"
+  ? [...arr].sort((a,b) => (anfStufe(b) - anfStufe(a)) || String(b.created_at).localeCompare(String(a.created_at))) : arr;
+const filtered = () => sortiert(data.leads.filter(l => !isHidden(l) && passt(l)));
+const ausgeblendetGefiltert = () => data.leads.filter(l => isHidden(l) && passt(l));
+const passt = l => (
+  (!view.assessment || (view.assessment === "webinar" ? isWeb(l) : view.assessment === "community" ? !!comSeit(l) : view.assessment === "call" ? hatCall(l) : l.assessment_id === view.assessment)) &&
   (!view.pattern || l.pattern_label === view.pattern) &&
+  (view.assessment !== "anfrage-1zu1" || ((!view.status || l.pattern === view.status) && (!view.inv || anfInv(l) === view.inv))) &&
   (!view.q || [l.name,l.whatsapp,l.email,l.instagram,l.pattern_label].join(" ").toLowerCase().includes(view.q.toLowerCase())));
 
 function renderApp(){
   const seen = lastSeen();
   const week = Date.now() - 7*864e5;
-  const newCount = data.leads.filter(l => l.created_at > seen).length;
-  const assessments = [...new Set(data.leads.map(l => l.assessment_title || l.assessment_id))];
-  const patterns = [...new Set(data.leads.map(l => l.pattern_label).filter(Boolean))].sort();
+  const sichtbar = data.leads.filter(l => !isHidden(l));
+  const anzahlAus = data.leads.length - sichtbar.length;
+  const newCount = einmal(sichtbar.filter(l => l.created_at > seen));
+  const quellen = [...new Map(data.leads.map(l => [l.assessment_id, quelleName(l)])).entries()];
+  const patterns = [...new Set(data.leads.filter(isQuiz).map(l => l.pattern_label).filter(Boolean))].sort();
+  if (view.pattern && !patterns.includes(view.pattern)) view.pattern = "";
+  const knoepfe = [["", "Alle"], ...quellen, ["webinar", "Webinar"], ["community", "Community"], ["call", "Wegweiser-Call"]];
+  const stand = data.statusStand ? new Date(data.statusStand).toLocaleString("de-DE", { day:"numeric", month:"long", hour:"2-digit", minute:"2-digit", timeZone:"Europe/Berlin" }) + " Uhr" : "";
   app.innerHTML = `
   <div class="bar"><div class="wrap">
-    <div><h1>${esc(data.coach.name)}</h1><small>Check-in und Adventskalender</small></div>
+    <div><h1>${esc(data.coach.name)}</h1><small>Check-in, Adventskalender und 1:1-Anfragen</small></div>
     <div style="display:flex;gap:8px"><button class="btn ghost sm" id="refresh">Aktualisieren</button><button class="btn ghost sm" id="out">Abmelden</button></div>
   </div></div>
   <div class="wrap">
     <div class="stats">
-      <div class="stat"><b>${data.leads.length}</b><span>Leads gesamt</span></div>
-      <div class="stat"><b>${data.leads.filter(l => new Date(l.created_at).getTime() > week).length}</b><span>Letzte 7 Tage</span></div>
+      <div class="stat"><b>${einmal(sichtbar)}</b><span>Leads gesamt</span></div>
+      <div class="stat"><b>${einmal(sichtbar.filter(l => new Date(l.created_at).getTime() > week))}</b><span>Letzte 7 Tage</span></div>
       <div class="stat"><b>${newCount}</b><span>Neu seit letztem Besuch</span></div>
     </div>
     <div class="controls">
       <input id="q" placeholder="Name, Nummer oder E-Mail suchen" value="${esc(view.q)}">
-      <select id="fa"><option value="">Alle Quellen</option>${assessments.map(a => { const id = (data.leads.find(l => (l.assessment_title||l.assessment_id)===a)||{}).assessment_id; return `<option value="${esc(id)}" ${view.assessment===id?"selected":""}>${esc(a)}</option>`; }).join("")}</select>
-      <select id="fp"><option value="">Alle Muster</option>${patterns.map(p => `<option ${view.pattern===p?"selected":""}>${esc(p)}</option>`).join("")}</select>
+      <div class="filter" role="group" aria-label="Woher die Frauen kommen">${knoepfe.map(([id, name]) => `<button type="button" data-quelle="${esc(id)}" class="${view.assessment === id ? "on" : ""}" aria-pressed="${view.assessment === id}">${esc(name)}</button>`).join("")}</div>
+      ${view.assessment === "webinar" || view.assessment === "community" ? `<p class="filter-note">Frauen, die über den Kalender neu ${view.assessment === "webinar" ? "zum Webinar angemeldet" : "in die Community gekommen"} sind. Wer vorher schon dabei war, steht hier nicht. Wird jede Nacht um 0:05 Uhr deutscher Zeit aktualisiert${stand ? ", zuletzt am " + esc(stand) : ""}.</p>` : ""}
+      ${view.assessment === "anfrage-1zu1" ? (() => {
+        const anf = data.leads.filter(isAnf), invs = [...new Map(anf.map(l => [anfInv(l), anfStufe(l)])).entries()].filter(([t]) => t).sort((a,b) => b[1]-a[1]).map(([t]) => t);
+        return `<div class="filter" role="group" aria-label="Status">${[["","Alle Anfragen"],["qualifiziert","Qualifiziert"],["nicht-qualifiziert","Nicht qualifiziert"]].map(([id,n]) => `<button type="button" data-status="${id}" class="${view.status === id ? "on" : ""}" aria-pressed="${view.status === id}">${n}</button>`).join("")}</div>
+        <div class="zwei"><select id="inv" aria-label="Investition"><option value="">Jede Investition</option>${invs.map(t => `<option ${view.inv === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+        <select id="sort" aria-label="Sortieren"><option value="neu" ${view.sort === "neu" ? "selected" : ""}>Neueste zuerst</option><option value="inv" ${view.sort === "inv" ? "selected" : ""}>Höchste Investition zuerst</option></select></div>`; })() : ""}
+      ${view.assessment === "call" ? `<p class="filter-note">Frauen, bei denen du „Wegweiser-Call gebucht“ angetippt hast.</p>` : ""}
+      ${patterns.length ? `<select id="fp"><option value="">Alle Quiz-Ergebnisse</option>${patterns.map(p => `<option ${view.pattern===p?"selected":""}>${esc(p)}</option>`).join("")}</select>` : ""}
       <button class="btn ghost" id="csv">CSV exportieren</button>
     </div>
     <div class="sys"><span>Für systeme.io exportieren:</span>${Object.entries(SYS_RANGES).map(([k,v]) => `<button class="btn ghost sm" data-sys="${k}">${v}</button>`).join("")}</div>
     <p class="sys-note">Alle Kontakte mit E-Mail-Adresse. Die Spalte „Kontakt erlaubt“ zeigt dir, wer zugestimmt hat. Deine Filter oben gelten auch hier.</p>
     <div class="los" id="los" hidden></div>
+    <p class="sys-note">Jede Frau zählt oben nur einmal, auch wenn sie sich doppelt eingetragen hat.</p>
+    ${anzahlAus || view.aus ? `<div class="versteckt-zeile"><button class="linkbtn" id="ausZeigen">${view.aus ? "Zurück zu allen Leads" : `Ausgeblendete anzeigen (${anzahlAus})`}</button></div>` : ""}
+    ${view.aus ? `<p class="aus-hinweis">Das sind deine ausgeblendeten Einträge. Sie zählen nicht mit und kommen nicht in den Export. Tipp einen an, um ihn wieder einzublenden.</p>` : ""}
     <div class="list" id="list"></div>
   </div>`;
   renderList(seen);
   renderLos();
   document.getElementById("q").oninput = e => { view.q = e.target.value; renderList(seen); };
-  document.getElementById("fa").onchange = e => { view.assessment = e.target.value; renderList(seen); };
-  document.getElementById("fp").onchange = e => { view.pattern = e.target.value; renderList(seen); };
+  document.querySelectorAll("[data-quelle]").forEach(b => b.onclick = () => { view.assessment = b.dataset.quelle; renderApp(); });
+  document.querySelectorAll("[data-status]").forEach(b => b.onclick = () => { view.status = b.dataset.status; renderApp(); });
+  const inv = document.getElementById("inv"); if (inv) inv.onchange = e => { view.inv = e.target.value; renderList(seen); };
+  const so = document.getElementById("sort"); if (so) so.onchange = e => { view.sort = e.target.value; renderList(seen); };
+  const fp = document.getElementById("fp");
+  if (fp) fp.onchange = e => { view.pattern = e.target.value; renderList(seen); };
   document.getElementById("csv").onclick = exportCsv;
+  const az = document.getElementById("ausZeigen");
+  if (az) az.onclick = () => { view.aus = !view.aus; renderApp(); };
   document.querySelectorAll("[data-sys]").forEach(b => b.onclick = () => exportSys(b.dataset.sys));
   document.getElementById("out").onclick = () => { sessionStorage.removeItem(SESSION); session = null; renderLogin(); };
   document.getElementById("refresh").onclick = async () => { const r = await api(session); if (r.ok){ data = r; renderApp(); toast("Aktualisiert"); } else toast(r.error); };
@@ -246,16 +331,20 @@ function renderApp(){
 }
 
 function renderList(seen){
-  const rows = filtered();
+  const rows = view.aus ? ausgeblendetGefiltert() : filtered();
   const el = document.getElementById("list");
-  if (!rows.length){ el.innerHTML = `<p class="empty">${data.leads.length ? "Keine Leads für diesen Filter." : "Noch keine Leads. Teile den Link zum Check-in oder zum Adventskalender, dann erscheinen sie hier."}</p>`; return; }
+  if (!rows.length){ el.innerHTML = `<p class="empty">${view.aus ? "Keine ausgeblendeten Einträge für diesen Filter." : data.leads.length ? "Keine Leads für diesen Filter." : "Noch keine Leads. Teile den Link zum Check-in oder zum Adventskalender, dann erscheinen sie hier."}</p>`; return; }
   el.innerHTML = rows.map(l => `
     <button class="lead" data-id="${l.id}">
       <div class="top"><b>${esc(l.name)}</b><time>${fmt(l.created_at)}</time></div>
       <div class="sub">
-        ${l.created_at > seen ? `<span class="chip new">Neu</span>` : ""}
-        ${isCal(l) ? kontaktChip(l) : isLos(l) ? `<span class="chip gold">Verlosung</span>` : `<span class="chip gold">${esc(l.pattern_label||l.pattern)}</span>`}
-        <span class="chip">${esc(l.assessment_title||l.assessment_id)}</span>
+        ${view.aus ? `<span class="chip aus">Ausgeblendet</span>` : ""}
+        ${!view.aus && l.created_at > seen ? `<span class="chip new">Neu</span>` : ""}
+        ${isWeb(l) ? `<span class="chip web">Webinar</span>` : ""}
+        ${comSeit(l) ? `<span class="chip com">Community seit ${esc(tagKurz(comSeit(l)))}</span>` : ""}
+        ${hatCall(l) ? `<span class="chip call">Wegweiser-Call</span>` : ""}
+        ${isCal(l) ? kontaktChip(l) : isLos(l) ? `<span class="chip gold">Verlosung</span>` : isAnf(l) ? `<span class="chip ${anfQual(l) ? "gold" : "nq"}">${anfQual(l) ? "Qualifiziert" : "Nicht qualifiziert"}</span>${anfInv(l) ? `<span class="chip">${esc(anfInv(l))}</span>` : ""}` : `<span class="chip gold">${esc(l.pattern_label||l.pattern)}</span>`}
+        <span class="chip">${esc(quelleName(l))}</span>
         ${typeof l.overall === "number" ? `<span>Gesamt ${l.overall}</span>` : ""}
         ${l.lowest ? `<span>Mehr Aufmerksamkeit: ${esc(dimLabel(l.lowest))}</span>` : ""}
         ${l.lead_extra && l.lead_extra.revenue ? `<span>${esc(l.lead_extra.revenue)}</span>` : ""}
@@ -275,7 +364,7 @@ function openLead(id){
     return `<div class="ans"><p class="q"><em>${a.n}</em> ${esc(a.question)}</p><p class="a">${v}</p></div>`;
   }).join("");
   document.getElementById("panel").innerHTML = `
-    <div class="head"><div><h2>${esc(l.name)}</h2><p>${[l.pattern_label||l.pattern, l.assessment_title||l.assessment_id, fmt(l.created_at)].filter(Boolean).map(esc).join(" \u00b7 ")}</p></div><button class="x" id="close" aria-label="Schließen">\u00d7</button></div>
+    <div class="head"><div><h2>${esc(l.name)}</h2><p>${[l.pattern_label||l.pattern, quelleName(l), fmt(l.created_at), isWeb(l) ? "zum Webinar angemeldet" : "", comSeit(l) ? "in der Community seit " + tagKurz(comSeit(l)) : ""].filter(Boolean).map(esc).join(" \u00b7 ")}</p></div><button class="x" id="close" aria-label="Schließen">\u00d7</button></div>
     <section>
       <div class="kv">
         ${l.email ? `<span>E-Mail</span><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}
@@ -289,11 +378,18 @@ function openLead(id){
       <div class="acts">
         ${l.email && isCal(l) ? (l.lead_extra && l.lead_extra.kontakt === "ja" ? `<a class="btn sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent("Dein Adventskalender")}&body=${encodeURIComponent(`Hallo ${l.name},\n\nschön, dass du beim Adventskalender dabei bist. \n\nLiebe Grüße`)}">E-Mail schreiben</a>` : `<span class="hint">Keine Kontakt-Einwilligung. Bitte nicht per E-Mail anschreiben.</span>`) : ""}
         ${l.email && isLos(l) ? `<a class="btn sm" href="${mailtoGewinn(l)}">Gewinn-Mail schreiben</a>` : ""}
+        ${l.email && isAnf(l) ? `<a class="btn sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent("Deine Anfrage zur 1:1-Begleitung")}&body=${encodeURIComponent(`Hallo ${l.name},\n\ndanke für deine Anfrage zur 1:1-Begleitung.\n\nLiebe Grüße\nYassi`)}">E-Mail schreiben</a>` : ""}
         ${l.email && isQuiz(l) ? (() => { const m = followUpMail(l); return `<a class="btn sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}">E-Mail schreiben</a><button class="btn ghost sm" id="copymail">Mail-Text kopieren</button>`; })() : ""}
-        ${l.whatsapp ? `<a class="btn ${l.email?"ghost ":""}sm" href="${wa(l.whatsapp)}?text=${encodeURIComponent(`Hallo ${l.name}, danke, dass du den Check-in gemacht hast. Dein Ergebnis war ${l.pattern_label||""}. Wie geht es dir damit?`)}" target="_blank" rel="noopener">WhatsApp schreiben</a>` : ""}
+        ${l.whatsapp ? `<a class="btn ${l.email?"ghost ":""}sm" href="${wa(l.whatsapp)}?text=${encodeURIComponent(isAnf(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration. Danke für deine Anfrage zur 1:1-Begleitung🤍` : `Hallo ${l.name}, danke, dass du den Check-in gemacht hast. Dein Ergebnis war ${l.pattern_label||""}. Wie geht es dir damit?`)}" target="_blank" rel="noopener">WhatsApp schreiben</a>` : ""}
         <button class="btn ghost sm" id="copylead">Zusammenfassung kopieren</button>
         ${l.email ? `<button class="btn ghost sm" id="syslead">Für systeme.io exportieren</button>` : ""}
       </div>
+      <div class="acts">${hatCall(l)
+        ? `<button class="btn ghost sm" id="callBtn">Markierung Wegweiser-Call entfernen</button>`
+        : `<button class="btn ghost sm" id="callBtn">Wegweiser-Call gebucht</button>`}</div>
+      <div class="acts">${isHidden(l)
+        ? `<button class="btn sm" id="ausBtn">Wieder einblenden</button>`
+        : `<button class="btn ghost sm" id="ausBtn">Ausblenden</button><span class="sys-note" style="margin:0;align-self:center">Zählt dann nicht mehr mit. Du kannst sie jederzeit wieder einblenden.</span>`}</div>
     </section>
     ${scores.length ? `<section><h3>Bereiche</h3>${scores.map(([k,v]) => `<div class="meter"><div class="row"><b>${esc(dimLabel(k))}</b><span>${v}/100</span></div><div class="track ${v<40?"low":""}"><i style="width:${Math.max(v,3)}%"></i></div></div>`).join("")}</section>` : ""}
     ${(l.actions||[]).length ? `<section><h3>Ihre drei Schritte für die Woche</h3><ol class="todo">${l.actions.map(a => `<li>${esc(a)}</li>`).join("")}</ol></section>` : ""}
@@ -301,6 +397,10 @@ function openLead(id){
   const sheet = document.getElementById("sheet"); sheet.classList.add("on");
   document.getElementById("close").onclick = () => sheet.classList.remove("on");
   sheet.onclick = e => { if (e.target === sheet) sheet.classList.remove("on"); };
+  const cb = document.getElementById("callBtn");
+  if (cb) cb.onclick = () => { cb.disabled = true; setzeCall(l, !hatCall(l)).finally(() => { cb.disabled = false; }); };
+  const ab = document.getElementById("ausBtn");
+  if (ab) ab.onclick = () => { ab.disabled = true; setzeAus(l, !isHidden(l)).finally(() => { ab.disabled = false; }); };
   const sl = document.getElementById("syslead");
   if (sl) sl.onclick = () => {
     const { rows } = sysRows([l]);
@@ -382,7 +482,7 @@ function sysRows(leads){
   const byMail = new Map(); let skipped = 0;
   [...leads].sort((a,b) => String(b.created_at).localeCompare(String(a.created_at))).forEach(l => {
     if (!l.email) { skipped++; return; }
-    const key = l.email.trim().toLowerCase(), src = isCal(l) ? "Adventskalender" : isLos(l) ? "Verlosung" : "Check-in", ex = byMail.get(key);
+    const key = l.email.trim().toLowerCase(), src = isCal(l) ? "Adventskalender" : isLos(l) ? "Verlosung" : isAnf(l) ? "1:1-Anfrage" : "Check-in", ex = byMail.get(key);
     if (ex){
       if (!ex.sources.includes(src)) ex.sources.push(src);
       if (!ex.quiz && isQuiz(l)) ex.quiz = l;
