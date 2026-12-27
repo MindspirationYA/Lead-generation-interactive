@@ -109,6 +109,7 @@ section.block .lead{color:var(--muted); margin:0 0 20px}
 .tipps + .tipps{margin-top:18px}
 @font-face{font-family:"Montserrat"; font-style:italic; font-weight:400; font-display:swap; src:url(/adventskalender/fonts/Montserrat-italic-400-latin.woff2) format("woff2")}
 .q .einstieg{font-family:var(--sans); font-size:16px; line-height:1.5; color:var(--muted); margin:0 0 8px}
+.q .thema{font-family:var(--serif); font-weight:700; font-size:clamp(30px,8vw,36px); line-height:1.1; color:var(--night); margin:0 0 14px}
 .q h2.fq{font-family:var(--sans); font-weight:600; font-size:19px; line-height:1.4; margin:0 0 16px; text-wrap:pretty}
 /* Knopf immer an derselben Stelle: unten am Bildschirmrand */
 .q.voll{display:flex; flex-direction:column; min-height:calc(100vh - 62px); min-height:calc(100dvh - 62px); padding-bottom:0}
@@ -117,7 +118,8 @@ section.block .lead{color:var(--muted); margin:0 0 20px}
 .cover{border-radius:18px; padding:44px 26px 36px; text-align:center; margin:6px 0 22px}
 .cover .wordmark{font-size:26px; margin:0 0 22px}
 .cover h2{font-family:var(--serif); font-weight:700; font-size:clamp(34px,9.5vw,44px); line-height:1.05; color:var(--night-ink); margin:0 0 22px}
-.cover ul{list-style:none; margin:0; padding:0; color:var(--night-muted); font-size:15px; line-height:1.9}
+.cover ul{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; justify-content:center; gap:8px}
+.cover li{border:1px solid var(--night-rule); border-radius:20px; padding:5px 13px; font-size:13px; color:var(--night-ink); background:rgba(255,255,255,.06)}
 .mitnehmen{background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:16px 18px; margin:0 0 22px}
 .mitnehmen p{margin:0 0 10px; font-weight:600}
 .mitnehmen .status{margin:8px 0 0; text-align:left}
@@ -137,7 +139,14 @@ section.block .lead{color:var(--muted); margin:0 0 20px}
 .link{background:none; border:0; padding:6px 0; color:var(--muted); font-size:14px; text-decoration:underline; text-underline-offset:3px; cursor:pointer}
 .worte{display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 0}
 .worte:empty{display:none}
-.wort{display:inline-flex; align-items:center; min-height:40px; background:var(--sand); border:1px solid var(--rule); border-radius:20px; padding:0 14px; font-size:14px; color:var(--ink); text-decoration:none; overflow-wrap:anywhere}
+.wort{display:inline-flex; align-items:center; min-height:40px; background:var(--sand); border:1px solid var(--rule); border-radius:20px; font-size:14px; overflow:hidden}
+.wort a{display:flex; align-items:center; min-height:40px; padding:0 6px 0 14px; color:var(--ink); text-decoration:none; overflow-wrap:anywhere}
+.wort a:only-child{padding-right:14px}
+.wort button{border:0; background:none; min-width:34px; min-height:40px; padding:0 10px 0 4px; font-size:18px; line-height:1; color:var(--muted); cursor:pointer}
+.dazu{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-top:12px}
+.dazu .in{margin:0; min-height:46px; min-width:0}
+.dazu input{min-height:44px; font-size:15px}
+.dazu .btn{width:auto; min-height:46px; padding:0 16px; font-size:14px}
 .zwei{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0 16px}
 .zwei .btn{min-height:48px; padding:0 12px; font-size:15px}
 .weg{margin:0 0 18px; padding:0 0 0 22px}
@@ -245,7 +254,8 @@ function zurueck(s){ $("back").onclick = () => { if (rueckZu){ const r = rueckZu
 function frage(f){
   const inGruppe = FRAGEN.filter(x => x.part === f.part), n = inGruppe.indexOf(f);
   app.innerHTML = kopf(f.id, inGruppe.length ? `${n+1} von ${inGruppe.length}` : "") + `<div class="wrap q voll">
-    <p class="part">${esc(f.part)}${f.board ? " · " + esc(f.titel) : ""}</p>
+    <p class="part">${esc(f.part)}</p>
+    ${f.board ? `<p class="thema">${esc(f.titel)}</p>` : ""}
     ${f.einstieg ? `<p class="einstieg">${esc(f.einstieg)}</p>` : ""}
     <h2 id="fq" class="fq">${esc(f.q)}</h2>
     <div class="field"><textarea id="v" rows="6" maxlength="4000" aria-labelledby="fq" placeholder="Schreib einfach, wie es dir in den Sinn kommt.">${esc(st.a[f.id]||"")}</textarea></div>
@@ -258,18 +268,20 @@ function frage(f){
 }
 
 /* Suchwörter: aus jeder Antwort zwei oder drei Wörter, jedes öffnet die Pinterest-Suche */
-const woerter = t => val(t).split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 8);
-const wortLinks = t => woerter(t).map(w => `<a class="wort" href="${PINTEREST}search/pins/?q=${encodeURIComponent(w)}" target="_blank" rel="noopener">${esc(w)}</a>`).join("");
+const woerter = t => val(t).split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 10);
+const wortLinks = (t, id) => woerter(t).map((w, i) => `<span class="wort"><a href="${PINTEREST}search/pins/?q=${encodeURIComponent(w)}" target="_blank" rel="noopener" aria-label="${esc(w)} auf Pinterest suchen">${esc(w)}</a>${id ? `<button type="button" data-weg="${id}" data-i="${i}" aria-label="${esc(w)} entfernen">×</button>` : ""}</span>`).join("");
 /* Vorschläge: die Hauptwörter aus ihrer Antwort (im Deutschen großgeschrieben). Sie kann sie ändern oder ergänzen. */
 const KEIN_WORT = new Set("ich du er sie es wir ihr mich mir dich dir uns euch mein meine meinem meinen meiner dein deine der die das den dem des ein eine einen einem einer eines kein keine und oder aber auch nicht noch nur schon sehr mehr viel viele wenig ganz gern gerne wieder immer oft manchmal einmal mal dann wenn weil dass als wie was wer wo mit ohne für von vom zu zum zur bei beim nach vor aus auf an am in im um über unter durch gegen bis seit zwischen neben hinter jeden jede jeder jedes jeden alle alles etwas nichts man sich so da hier dort heute morgen morgens mittags abends nachts später früher zeit tag tage tagen woche wochen jahr jahre moment momente mensch menschen leben dinge sache sachen möchte will kann soll darf muss habe hat bin ist sind war wäre werde wird machen mache gehen gehe haben sein einfach endlich wirklich vielleicht zusammen regelmäßig pro montags dienstags mittwochs donnerstags freitags samstags sonntags".split(" "));
 function vorschlag(text){
-  const w = val(text).split(/[^A-Za-zÄÖÜäöüß-]+/).filter(x => x.length > 2 && !KEIN_WORT.has(x.toLowerCase()));
-  let gut = w.filter(x => /^[A-ZÄÖÜ]/.test(x));
-  if (gut.length < 2) gut = w.filter(x => /^[A-ZÄÖÜ]/.test(x) || x.length > 4);          // alles kleingeschrieben: längere Wörter nehmen
-  return [...new Map(gut.map(x => [x.toLowerCase(), x[0].toUpperCase() + x.slice(1)])).values()].slice(0, 5);
+  const alle = val(text).split(/[^\p{L}-]+/u).filter(Boolean);
+  /* Das Wort direkt nach „ich“, „wir“ … ist fast immer ein Verb („ich sammle“) und fällt weg. */
+  const w = alle.filter((x, i) => x.length > 2 && !KEIN_WORT.has(x.toLowerCase()) && !(i && /^(ich|du|wir|man|er|sie|es)$/i.test(alle[i-1]) && !/^\p{Lu}/u.test(x)));
+  let gut = w.filter(x => /^\p{Lu}/u.test(x));
+  if (gut.length < 2) gut = w.filter(x => /^\p{Lu}/u.test(x) || x.length > 3);   // alles kleingeschrieben: auch kleine Wörter ab 4 Buchstaben
+  return [...new Map(gut.map(x => [x.toLowerCase(), x[0].toUpperCase() + x.slice(1)])).values()].slice(0, 6);
 }
 function worte(){
-  BOARD.forEach(f => { if (st.w[f.id] === undefined && val(st.a[f.id])) st.w[f.id] = vorschlag(st.a[f.id]).join(", "); });
+  BOARD.forEach(f => { if (!val(st.w[f.id]) && val(st.a[f.id])) st.w[f.id] = vorschlag(st.a[f.id]).join(", "); });
   save();
   app.innerHTML = kopf("worte") + `<div class="wrap q voll">
     <p class="part">Jetzt gestalten</p>
@@ -278,15 +290,23 @@ function worte(){
       <a class="btn ghost" href="${CANVA}" target="_blank" rel="noopener">Canva öffnen</a>
       <a class="btn ghost" href="${PINTEREST}" target="_blank" rel="noopener">Pinterest öffnen</a>
     </div>
-    <p class="hint">Das sind Suchwörter aus deinen Antworten. Tipp eins an oder ändere sie.</p>
+    <p class="hint">Das sind Suchwörter aus deinen Antworten. Tipp ein Wort an, dann zeigt dir Pinterest passende Bilder. Du kannst auch eigene Wörter hinzufügen.</p>
     ${BOARD.map(f => `<div class="karte field">
       <h3>${esc(f.titel)}</h3>
-      <div class="worte" id="l-${f.id}">${wortLinks(st.w[f.id])}</div>
-      <div class="in"><input id="w-${f.id}" type="text" maxlength="200" autocomplete="off" aria-label="Suchwörter zu ${esc(f.titel)}" placeholder="z. B. ${esc(f.bsp)}" value="${esc(st.w[f.id]||"")}"></div>
+      <div class="worte" id="l-${f.id}">${wortLinks(st.w[f.id], f.id)}</div>
+      <form class="dazu" data-dazu="${f.id}"><div class="in"><input id="w-${f.id}" type="text" maxlength="60" autocomplete="off" aria-label="Eigenes Suchwort zu ${esc(f.titel)}" placeholder="Eigenes Suchwort" enterkeyhint="done"></div><button class="btn ghost" type="submit">Hinzufügen</button></form>
     </div>`).join("")}
     <div class="next"><button class="btn" id="weiter">Weiter</button></div>
   </div>`;
-  BOARD.forEach(f => { $("w-"+f.id).oninput = e => { st.w[f.id] = e.target.value; save(); $("l-"+f.id).innerHTML = wortLinks(e.target.value); }; });
+  const zeige = id => { save(); $("l-"+id).innerHTML = wortLinks(st.w[id], id); };
+  app.querySelectorAll("[data-dazu]").forEach(fo => fo.onsubmit = e => {
+    e.preventDefault(); const id = fo.dataset.dazu, feld = $("w-"+id), neu = woerter(feld.value);
+    if (neu.length){ st.w[id] = [...new Map([...woerter(st.w[id]), ...neu].map(x => [x.toLowerCase(), x])).values()].join(", "); feld.value = ""; zeige(id); }
+  });
+  app.querySelector(".q").addEventListener("click", e => {
+    const b = e.target.closest("[data-weg]"); if (!b) return;
+    const id = b.dataset.weg, w = woerter(st.w[id]); w.splice(Number(b.dataset.i), 1); st.w[id] = w.length ? w.join(", ") : " "; zeige(id);
+  });
   $("weiter").onclick = () => weiterAb("worte");
   zurueck("worte");
 }
@@ -298,10 +318,10 @@ function zusammenfassung(){
     <div class="cover dark">
       <p class="wordmark">Mindspiration</p>
       <h2>Mein Vision Board 2027</h2>
-      <ul>${BOARD.map(f => `<li>${esc(f.titel)}</li>`).join("")}<li>Mein kleiner Schritt im Januar</li></ul>
+      <ul>${BOARD.map(f => `<li>${esc(f.titel)}</li>`).join("")}<li>Mein Schritt im Januar</li></ul>
     </div>
     <h2 class="fq">Das ist deine Grundlage für 2027.</h2>
-    <p class="einstieg">Alles, was du heute aufgeschrieben hast, steckt hier drin.</p>
+    <p class="einstieg">Hier drin stecken deine Antworten für einen guten Start in 2027. Lass uns aus diesen Antworten etwas machen, damit sich bei dir auch wirklich etwas verändert.</p>
     <div class="next"><button class="btn" id="weiter">Weiter</button></div>
   </div>`;
   $("weiter").onclick = () => geheZu("geschenk");
