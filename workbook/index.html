@@ -113,14 +113,14 @@ section.block .lead{color:var(--muted); margin:0 0 20px}
 .q h2.fq{font-family:var(--sans); font-weight:600; font-size:19px; line-height:1.4; margin:0 0 16px; text-wrap:pretty}
 /* Knopf immer an derselben Stelle: unten am Bildschirmrand */
 .q.voll{display:flex; flex-direction:column; min-height:calc(100vh - 62px); min-height:calc(100dvh - 62px); padding-bottom:0}
-.q.voll .next{margin-top:auto; position:sticky; bottom:0; background:var(--bg); padding:14px 0 calc(18px + env(safe-area-inset-bottom,0px)); box-shadow:0 -14px 14px -6px var(--bg)}
+.q.voll .next{margin-top:auto; position:sticky; bottom:0; background:var(--bg); padding:14px 0 calc(58px + env(safe-area-inset-bottom,0px)); box-shadow:0 -14px 14px -6px var(--bg)}
 .q.voll .hilfe{margin-bottom:18px}
-.cover{border-radius:18px; padding:44px 26px 36px; text-align:center; margin:6px 0 22px}
+.cover{border-radius:18px; padding:38px 26px 32px; text-align:center; margin:14px 0 22px}
 .cover .wordmark{font-size:26px; margin:0 0 22px}
 .cover h2{font-family:var(--serif); font-weight:700; font-size:clamp(34px,9.5vw,44px); line-height:1.05; color:var(--night-ink); margin:0 0 22px}
 .cover ul{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; justify-content:center; gap:8px}
 .cover li{border:1px solid var(--night-rule); border-radius:20px; padding:5px 13px; font-size:13px; color:var(--night-ink); background:rgba(255,255,255,.06)}
-.mitnehmen{background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:16px 18px; margin:0 0 22px}
+.mitnehmen{background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:16px 18px; margin:28px 0 0}
 .mitnehmen p{margin:0 0 10px; font-weight:600}
 .mitnehmen .status{margin:8px 0 0; text-align:left}
 .hilfe{margin:14px 0 0; font-size:15px; color:var(--muted)}
@@ -174,8 +174,8 @@ section.block .lead{color:var(--muted); margin:0 0 20px}
 /* ================= Zum Anpassen ================= */
 const COACH = "mindspiration";                    // muss zu COACH_SLUG auf Netlify passen
 const QUELLE = { id: "visionboard-workbook", title: "Vision Board Workbook" };
-/* Buchungslink für den Vision Call. Zurzeit der Wegweiser-Call (30 Minuten). */
-const CALL = { url: "https://calendly.com/yaaaaaassi/wegweiser-call", nameInCalendly: "Wegweiser-Call" };
+/* Buchungslink für den Vision Call. */
+const CALL = { url: "https://calendly.com/yassi-mindspiration/vision-call", nameInCalendly: "" };
 /* Startseiten, wie in Yassis Präsentation. Sie öffnen sich in einem neuen Tab, das Workbook bleibt offen. */
 const CANVA = "https://www.canva.com/", PINTEREST = "https://www.pinterest.com/";
 const DATENSCHUTZ = "https://www.mindspiration.co/datenschutz";
@@ -194,7 +194,7 @@ const FRAGEN = [
     hilfe:["Mahlzeiten, Bewegung, kleine Pausen, Schlaf, Abendrituale und auch deine Arbeit, zum Beispiel pünktlich Feierabend machen."], bsp:"Frühstück, Yoga, Abendritual" }
 ];
 const SCHRITT = { id:"schritt", part:"Zum Abschluss", titel:"Mein kleiner Schritt im Januar", einstieg:"Schau auf dein Board und nimm das Bild, das dir gerade am wichtigsten ist:", q:"Welchen kleinen Schritt machst du dafür im Januar?",
-  hilfe:["So klein, dass du ihn auch an einem schlechten Tag schaffst.","Wenn auf deinem Board Bücher sind, leg dir eins neben das Bett. Wenn da deine Freundin ist, schreib ihr und frag nach einem Termin."] };
+  hilfe:["So klein, dass du ihn auch an einem schlechten Tag schaffst.","Wenn Bücher auf deinem Board sind, leg dir heute eins neben das Bett.","Wenn Zeit mit deinen Liebsten auf deinem Board ist, schreib ihnen heute direkt eine Nachricht."] };
 const BOARD = FRAGEN.filter(f => f.board);
 const THEMEN = [...BOARD.map(f => f.titel), "Weiß ich noch nicht"];
 
@@ -233,7 +233,7 @@ function start(){
     <button class="btn" id="los">${angefangen ? "Da weitermachen, wo du warst" : "Los geht's"}</button>
     ${angefangen ? `<button class="btn ghost" id="neu">Von vorn beginnen</button>` : ""}
     <div class="tipps">
-      ${speichernGeht ? `<p>Deine Antworten bleiben auf deinem Gerät, bis du sie selbst abschickst.</p>` : `<p><b>Dein Browser kann gerade nichts speichern, zum Beispiel weil du im privaten Modus bist. Öffne den Link am besten in einem normalen Fenster, damit nichts verloren geht.</b></p>`}
+      ${speichernGeht ? "" : `<p><b>Dein Browser kann gerade nichts speichern, zum Beispiel weil du im privaten Modus bist. Öffne den Link am besten in einem normalen Fenster, damit nichts verloren geht.</b></p>`}
     </div>
   </div></div>`;
   $("los").onclick = () => geheZu((st.papier = false) || angefangen && st.letzter && st.letzter !== "start" && st.letzter !== "termin" ? st.letzter : SCHRITTE[0]);
@@ -315,14 +315,14 @@ function worte(){
 const ALLE = [...FRAGEN, SCHRITT];
 function zusammenfassung(){
   app.innerHTML = kopf("zusammenfassung") + `<div class="wrap q voll">
+    <h2 class="fq">Das ist deine Grundlage für 2027.</h2>
+    <p class="einstieg">Hier drin stecken deine Antworten für einen guten Start in 2027. Lass uns aus diesen Antworten und Bildern klare Schritte machen, damit sich bei dir wirklich etwas verändert.</p>
     <div class="cover dark">
       <p class="wordmark">Mindspiration</p>
       <h2>Mein Vision Board 2027</h2>
       <ul>${BOARD.map(f => `<li>${esc(f.titel)}</li>`).join("")}<li>Mein Schritt im Januar</li></ul>
     </div>
-    <h2 class="fq">Das ist deine Grundlage für 2027.</h2>
-    <p class="einstieg">Hier drin stecken deine Antworten für einen guten Start in 2027. Lass uns aus diesen Antworten etwas machen, damit sich bei dir auch wirklich etwas verändert.</p>
-    <div class="next"><button class="btn" id="weiter">Weiter</button></div>
+    <div class="next"><button class="btn" id="weiter">Weiter zu deinem Geschenk</button></div>
   </div>`;
   $("weiter").onclick = () => geheZu("geschenk");
   zurueck("zusammenfassung");
@@ -353,7 +353,7 @@ async function bauePdf(){
   const FS = '"Archivo Narrow", Arial, sans-serif', FT = 'Montserrat, Arial, sans-serif', FA = '"Cormorant Garamond", Georgia, serif';
   if (document.fonts) await Promise.race([Promise.all([`700 40px ${FS}`,`400 26px ${FT}`,`600 26px ${FT}`,`italic 500 40px ${FA}`].map(f => document.fonts.load(f))).catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
   const W = 1240, H = 1754, M = 120, UNTEN = H - 130, seiten = [];
-  let cv, c, y;
+  let cv, c, y, klick = null;
   const neueSeite = () => {
     cv = document.createElement("canvas"); cv.width = W; cv.height = H; c = cv.getContext("2d");
     c.fillStyle = "#f9f8f4"; c.fillRect(0,0,W,H); c.textBaseline = "alphabetic";
@@ -395,6 +395,23 @@ async function bauePdf(){
     if (w.length){ y += 8; schreibe(w, SW, "#8a6a30", 34); }
     y += 26; if (y < UNTEN){ c.fillStyle = "#dbd4c2"; c.fillRect(M, y, B, 1); } y += 26;
   });
+  /* Abschluss: Einladung zum Vision Call */
+  {
+    const ub = zeilen("Lass uns aus diesen Antworten auch wirklich eine Veränderung machen.", TI, B);
+    const tx = zeilen("Lass uns in deinem Vision Call gemeinsam herausfinden, was deine nächsten Schritte sind. Buch dir kostenlos deinen Termin, um dein 2027 auch wirklich zu verändern.", `400 24px ${FT}`, B - 100);
+    const knopf = "Termin aussuchen", KH = 68, h = 70 + 62 + 14 + tx.length*36 + 40 + KH + 50;
+    if (y + 20 + ub.length*46 + 24 + h > UNTEN) neueSeite();
+    y += 20; schreibe(ub, TI, "#2f4652", 46); y += 24;
+    c.fillStyle = "#2f4652"; c.fillRect(M, y, B, h);
+    klick = { seite: seiten.length - 1, x: M, y, w: B, h };   // der ganze Kasten wird im PDF anklickbar
+    let yy = y + 70; c.fillStyle = "#f3e3bb"; c.font = `italic 500 30px ${FA}`; c.fillText("Mein Geschenk für dich", M + 50, yy);
+    yy += 62; c.fillStyle = "#fbf7ec"; c.font = `700 46px ${FS}`; c.fillText("Dein persönlicher Vision Call", M + 50, yy);
+    yy += 14; c.fillStyle = "#e3e8e6"; c.font = `400 24px ${FT}`; for (const z of tx){ yy += 36; c.fillText(z, M + 50, yy); }
+    yy += 40; c.font = `600 26px ${FT}`; const kb = c.measureText(knopf).width + 90;
+    c.fillStyle = "#f3e3bb"; c.beginPath(); c.roundRect(M + 50, yy, kb, KH, KH/2); c.fill();
+    c.fillStyle = "#2f4652"; c.fillText(knopf, M + 50 + 45, yy + KH/2 + 9);
+    y += h;
+  }
   /* einfaches PDF: jede Seite ein JPEG im Format A4 */
   const bilder = await Promise.all(seiten.map(s => new Promise((ok, no) => s.toBlob(b => b ? b.arrayBuffer().then(x => ok(new Uint8Array(x)), no) : no(new Error("toBlob")), "image/jpeg", .9))));
   const enc = new TextEncoder(), teile = [], pos = []; let len = 0;
@@ -405,7 +422,9 @@ async function bauePdf(){
   obj(2, `<< /Type /Pages /Count ${bilder.length} /Kids [${bilder.map((_,i) => `${3+i*3} 0 R`).join(" ")}] >>`);
   bilder.forEach((b, i) => {
     const n = 3+i*3, inhalt = "q 595 0 0 842 0 0 cm /B Do Q";
-    obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /B ${n+2} 0 R >> >> /Contents ${n+1} 0 R >>`);
+    const f = 595 / W, annot = klick && klick.seite === i
+      ? ` /Annots [ << /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [${(klick.x*f).toFixed(1)} ${(842 - (klick.y+klick.h)*f).toFixed(1)} ${((klick.x+klick.w)*f).toFixed(1)} ${(842 - klick.y*f).toFixed(1)}] /A << /S /URI /URI (${(CALL.url + "?utm_source=visionboard-pdf").replace(/[\\()]/g, "\\$&")}) >> >> ]` : "";
+    obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /B ${n+2} 0 R >> >> /Contents ${n+1} 0 R${annot} >>`);
     obj(n+1, `<< /Length ${inhalt.length} >>\nstream\n${inhalt}\nendstream`);
     obj(n+2, `<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${b.length} >>\nstream\n`, b, "\nendstream");
   });
@@ -423,13 +442,11 @@ const FELDER = [
 function geschenk(){
   const k = st.k;
   app.innerHTML = kopf("geschenk") + `<div class="wrap q">
-    ${st.papier ? "" : `<div class="mitnehmen"><p>Deine Grundlage für 2027 zum Mitnehmen</p>
-      <button class="btn ghost" id="pdf" disabled>PDF wird vorbereitet …</button><p class="status" id="status" role="status"></p></div>`}
     <div class="geschenk dark">
       <p class="tag">Mein Geschenk für dich🤍</p>
       <h2>Dein persönlicher Vision Call</h2>
       <p>Zeit nur für dich, um das, was du dir für dich wünschst, auch wirklich in dein Leben zu holen.</p>
-      <p>${st.papier ? "Schreib mir kurz, worum es dir geht," : "Schick mir deine Antworten"} und such dir danach direkt deinen Termin aus.</p>
+      <p>${st.papier ? "Schreib mir kurz, worum es dir geht." : "Wähle dein Thema aus, das wir uns gemeinsam anschauen."} Ich erhalte deine ${st.papier ? "Angaben" : "Antworten"}, damit ich mich ganz individuell auf dich und deine Wünsche vorbereiten kann.</p>
     </div>
     <div class="feld"><span class="lbl" id="l1">Welches Thema möchtest du mit mir anschauen?</span>
       <div class="opts" role="group" aria-labelledby="l1">${THEMEN.map(t => `<button class="opt" data-t="${esc(t)}" aria-pressed="${k.thema===t}">${esc(t)}</button>`).join("")}</div></div>
@@ -442,7 +459,8 @@ function geschenk(){
       <div class="in"><input id="k-${f.id}" type="${f.type}" autocomplete="${f.auto}" maxlength="${f.max}" placeholder="${f.ph}" value="${esc(st.k[f.id]||"")}" aria-describedby="e-${f.id}"></div><p class="err" id="e-${f.id}">${f.err}</p></div>`).join("")}
     <div class="next"><button class="btn" id="senden">Abschicken und Termin aussuchen</button></div>
     <div id="meldung" role="alert"></div>
-    <p class="note">Ich lese deine ${st.papier ? "Angaben" : "Antworten"} persönlich und gebe sie nicht weiter. <a href="${DATENSCHUTZ}" target="_blank" rel="noopener" style="color:inherit">Datenschutz</a></p>
+    ${st.papier ? "" : `<div class="mitnehmen"><p>Hier findest du deine Antworten zum Mitnehmen</p>
+      <button class="btn ghost" id="pdf" disabled>PDF wird vorbereitet …</button><p class="status" id="status" role="status"></p></div>`}
   </div>`;
   const waehle = (sel, b) => app.querySelectorAll(sel).forEach(x => x.setAttribute("aria-pressed", x === b));
   app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { k.thema = b.dataset.t; save(); waehle("[data-t]", b); });
@@ -498,7 +516,7 @@ function termin(){
     <p class="wordmark">Mindspiration</p>
     <h1>Danke${name ? ", " + esc(name) : ""}. ${st.papier ? "Deine Nachricht ist" : "Deine Antworten sind"} bei mir🤍</h1>
     <p class="tag">So geht es jetzt weiter</p>
-    <p>In deinem Vision Call schauen wir uns dein Thema an und besprechen gemeinsam deine nächsten Schritte, damit du es dir in dein Leben holen kannst.</p>
+    <p>In deinem Vision Call schauen wir uns dein Thema an und besprechen gemeinsam deine nächsten Schritte, damit du dir deine Wünsche auch wirklich in dein Leben holen kannst. Ich nehme dich dabei an die Hand.</p>
     <p>Der Call ist kostenlos und unverbindlich. Such dir hier einfach einen Termin aus.</p>
   </div></div>
   <section class="block"><div class="wrap">
