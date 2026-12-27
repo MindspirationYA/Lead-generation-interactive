@@ -297,7 +297,7 @@ function start(){
   </div></div>`;
   FELDER.slice(0,2).forEach(feldAn);
   $("los").onclick = () => { const falsch = pruefe(FELDER.slice(0,2)); if (falsch) return falsch.focus();
-    st.papier = false; geheZu(angefangen && st.letzter && st.letzter !== "start" && st.letzter !== "termin" ? st.letzter : SCHRITTE[0]); };
+    st.papier = false; geheZu(angefangen && st.letzter && st.letzter !== "start" ? st.letzter : SCHRITTE[0]); };
   const n = $("neu");
   if (n) n.onclick = () => { if (n.dataset.sicher !== "1"){ n.dataset.sicher = "1"; n.textContent = "Wirklich alles löschen? Nochmal tippen"; return; } st = leer(); zuletzt = ""; save(); render(); };
 }
@@ -389,7 +389,7 @@ function zusammenfassung(){
   zurueck("zusammenfassung");
 }
 function alsText(){
-  return "Mein Vision Board 2027\n\n" + ALLE.map(f => `${f.titel}\n${f.q}\n${val(st.a[f.id]) || "(noch offen)"}${f.board && woerter(st.w[f.id]).length ? "\nSuchwörter: " + woerter(st.w[f.id]).join(", ") : ""}`).join("\n\n") + "\n\nmindspiration.co";
+  return "Mein Vision Board 2027\n\n" + ALLE.map(f => `${f.titel}\n${f.q}\n${val(st.a[f.id]) || "(noch offen)"}`).join("\n\n") + "\n\nmindspiration.co";
 }
 
 const DATEI = "Mein-Vision-Board-2027.pdf";
@@ -449,7 +449,7 @@ async function bauePdf(){
   y = 385;
   const TI = `700 38px ${FS}`, FR = `400 23px ${FT}`, AN = `400 26px ${FT}`, SW = `600 23px ${FT}`, B = W - 2*M;
   ALLE.forEach(f => {
-    const q = zeilen(f.q, FR, B), a = zeilen(val(st.a[f.id]) || "Noch offen", AN, B), w = f.board && woerter(st.w[f.id]).length ? zeilen("Suchwörter: " + woerter(st.w[f.id]).join(", "), SW, B) : [];
+    const q = zeilen(f.q, FR, B), a = zeilen(val(st.a[f.id]) || "Noch offen", AN, B), w = [];   // Suchwörter stehen bewusst nicht im PDF
     const kopfH = 46 + q.length*32 + 8, ganz = kopfH + a.length*38 + (w.length ? 8 + w.length*34 : 0);
     // Block möglichst zusammenhalten; sehr lange Antworten laufen über die Seite weiter
     if (y + (ganz < UNTEN - M ? ganz : kopfH + 3*38) > UNTEN) neueSeite();
@@ -516,8 +516,6 @@ function geschenk(){
     ${(st.papier ? FELDER : FELDER.slice(2)).map(feldHtml).join("")}
     <div class="next"><button class="btn" id="senden">${st.papier ? "Abschicken und Termin aussuchen" : "Weiter zu deinem Termin"}</button></div>
     <div id="meldung" role="alert"></div>
-    ${st.papier ? "" : `<div class="mitnehmen"><p>Hier findest du deine Antworten zum Mitnehmen</p>
-      <button class="btn ghost" id="pdf" disabled>PDF wird vorbereitet …</button><p class="status" id="status" role="status"></p></div>`}
   </div>`;
   const waehle = (sel, b) => app.querySelectorAll(sel).forEach(x => x.setAttribute("aria-pressed", x === b));
   app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { k.thema = b.dataset.t; save(); waehle("[data-t]", b); });
@@ -525,7 +523,6 @@ function geschenk(){
   if (st.papier) $("notiz").oninput = e => { k.notiz = e.target.value; save(); };
   (st.papier ? FELDER : FELDER.slice(2)).forEach(feldAn);
   $("senden").onclick = senden;
-  if ($("pdf")) pdfKnopf($("pdf"), $("status"));
   zurueck("geschenk");
   if (st.papier) $("back").onclick = () => geheZu("start");
 }
@@ -559,16 +556,19 @@ function termin(){
     <h1>${st.gesendet ? `Danke${name ? ", " + esc(name) : ""}. ${st.papier ? "Deine Nachricht ist" : "Deine Antworten sind"} bei mir🤍` : `Danke${name ? ", " + esc(name) : ""}🤍`}</h1>
     <p class="tag">So geht es jetzt weiter</p>
     <p>In deinem Vision Call schauen wir uns dein Thema an und besprechen gemeinsam deine nächsten Schritte, damit du dir deine Wünsche auch wirklich in dein Leben holen kannst. Ich nehme dich dabei an die Hand.</p>
-    <p>Der Call ist kostenlos und unverbindlich. Such dir hier einfach einen Termin aus.</p>
+    <p>Der Call ist kostenlos und unverbindlich. Such dir hier einfach einen Termin aus.${st.papier ? "" : " Darunter findest du deine Antworten als PDF zum Mitnehmen."}</p>
   </div></div>
   <section class="block"><div class="wrap">
     <h3>Such dir deinen Termin aus</h3>
     <p class="lead">Vision Call · kostenlos${CALL.nameInCalendly ? `. Im Kalender heißt er „${esc(CALL.nameInCalendly)}“.` : ""}</p>
     <div class="cal"><div class="termin" id="calendly"></div></div>
     <p class="cal-alt">Der Kalender lädt nicht? <a href="${esc(url)}" target="_blank" rel="noopener">Hier geht es direkt zur Terminauswahl.</a></p>
-    ${st.papier ? "" : `<div class="q" style="padding-bottom:0"><button class="btn ghost" id="zurueckZ">Zurück zum PDF</button></div>`}
+    ${st.papier ? "" : `<div class="q" style="padding-bottom:0"><div class="mitnehmen"><p>Hier findest du deine Antworten zum Mitnehmen</p>
+      <button class="btn ghost" id="pdf" disabled>PDF wird vorbereitet …</button><p class="status" id="status" role="status"></p></div>
+      <p class="cal-alt"><a href="#" id="nochmal">Zurück zu deinen Antworten</a></p></div>`}
   </div></section>`;
-  if ($("zurueckZ")) $("zurueckZ").onclick = () => geheZu("geschenk");
+  if ($("pdf")) pdfKnopf($("pdf"), $("status"));
+  if ($("nochmal")) $("nochmal").onclick = e => { e.preventDefault(); geheZu(SCHRITTE[0]); };
   const box = $("calendly"), los = () => { try { window.Calendly.initInlineWidget({ url, parentElement: box }); } catch(e){} };
   if (window.Calendly) return los();
   const s = document.createElement("script"); s.src = "https://assets.calendly.com/assets/external/widget.js"; s.async = true; s.onload = los; document.body.appendChild(s);
