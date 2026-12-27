@@ -55,6 +55,10 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 [[headers]]
+  for = "/workbook/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+[[headers]]
   for = "/config.js"
   [headers.values]
     Cache-Control = "public, max-age=300"

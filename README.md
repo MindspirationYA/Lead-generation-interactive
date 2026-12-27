@@ -6,7 +6,9 @@ One Netlify site, one lead list.
 
 - Check-in quiz: `/` (or `/check-in`)
 - Adventskalender: `/adventskalender/`
-- Lead list for both: `/admin`
+- Vision board webinar workbook: `/workbook/`
+- QR code for the workbook (share screen or save for slides): `/workbook/qr.html`
+- Lead list for all: `/admin`
 
 ## Deploy
 
@@ -23,6 +25,12 @@ This replaces the quiz repo. Upload the contents of this folder to the same GitH
 - Each signup is saved with the time, and when ticked, the exact consent text and time. In `/admin` it shows "Kontakt erlaubt" or "Kein Kontakt".
 - If saving fails (bad signal), the visitor still gets in and the signup is sent again the next time they open the calendar.
 - Preview with all doors open and no signup: `/adventskalender/?vorschau=1`
+
+## Vision board workbook
+
+- Answers stay in the visitor's browser until she sends them herself. Then they appear in `/admin` under "Vision Board".
+- Booking link, call length and call name: the `CALL` line near the top of the script in `workbook/index.html`.
+- Questions: the `FRAGEN` list just below it.
 
 ## Links to fill in
 

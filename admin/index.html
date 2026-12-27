@@ -85,7 +85,7 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .ans:last-child{border-bottom:1px solid var(--rule)}
 .ans .q{font-size:14px; color:var(--muted); margin:0 0 3px}
 .ans .q em{font-style:normal; color:var(--gold); font-weight:500}
-.ans .a{font-family:var(--serif); font-size:19px; margin:0}
+.ans .a{font-family:var(--serif); font-size:19px; margin:0; white-space:pre-wrap; overflow-wrap:anywhere}
 .ans .a small{font-family:var(--sans); font-size:14px; color:var(--muted)}
 .todo{list-style:none; padding:0; margin:0}
 .todo li{padding:8px 0; border-top:1px solid var(--rule); font-size:15px}
@@ -131,7 +131,8 @@ const EXTRA = { teilnahme_at:"Teilnahme am", consent:"Einwilligung", consent_tex
 const isCal = l => l.assessment_id === "adventskalender";
 const isLos = l => l.assessment_id === "verlosung";
 const isAnf = l => l.assessment_id === "anfrage-1zu1";   // Anfrage 1:1-Begleitung (07.12.2026)
-const isQuiz = l => !isCal(l) && !isLos(l) && !isAnf(l);
+const isVis = l => l.assessment_id === "visionboard-workbook";   // Workbook zum Vision-Board-Webinar (28.12.2026)
+const isQuiz = l => !isCal(l) && !isLos(l) && !isAnf(l) && !isVis(l);
 const anfQual = l => l.pattern === "qualifiziert";
 const anfInv = l => (l.picks && l.picks.investition) || "";
 const anfStufe = l => (l.picks && typeof l.picks.investition_stufe === "number") ? l.picks.investition_stufe : -1;
@@ -204,7 +205,7 @@ async function setzeCall(l, an){
   openLead(l.id); renderApp(); document.getElementById("sheet").classList.add("on");
   toast(an ? "Als Wegweiser-Call markiert" : "Markierung entfernt");
 }
-const QUELLE = { adventskalender:"Adventskalender", verlosung:"Gewinnspiel", "anfrage-1zu1":"1:1-Anfrage" };
+const QUELLE = { adventskalender:"Adventskalender", verlosung:"Gewinnspiel", "anfrage-1zu1":"1:1-Anfrage", "visionboard-workbook":"Vision Board" };
 const quelleName = l => QUELLE[l.assessment_id] || l.assessment_title || l.assessment_id;
 /* ---------- Ausblenden (30.11.2026) ----------
    Ausgeblendete Einträge zählen nicht mit, kommen nicht in den Export und nicht in die Verlosung.
@@ -281,7 +282,7 @@ function renderApp(){
   const stand = data.statusStand ? new Date(data.statusStand).toLocaleString("de-DE", { day:"numeric", month:"long", hour:"2-digit", minute:"2-digit", timeZone:"Europe/Berlin" }) + " Uhr" : "";
   app.innerHTML = `
   <div class="bar"><div class="wrap">
-    <div><h1>${esc(data.coach.name)}</h1><small>Check-in, Adventskalender und 1:1-Anfragen</small></div>
+    <div><h1>${esc(data.coach.name)}</h1><small>Check-in, Adventskalender, 1:1-Anfragen und Vision Board</small></div>
     <div style="display:flex;gap:8px"><button class="btn ghost sm" id="refresh">Aktualisieren</button><button class="btn ghost sm" id="out">Abmelden</button></div>
   </div></div>
   <div class="wrap">
@@ -343,7 +344,7 @@ function renderList(seen){
         ${isWeb(l) ? `<span class="chip web">Webinar</span>` : ""}
         ${comSeit(l) ? `<span class="chip com">Community seit ${esc(tagKurz(comSeit(l)))}</span>` : ""}
         ${hatCall(l) ? `<span class="chip call">Wegweiser-Call</span>` : ""}
-        ${isCal(l) ? kontaktChip(l) : isLos(l) ? `<span class="chip gold">Verlosung</span>` : isAnf(l) ? `<span class="chip ${anfQual(l) ? "gold" : "nq"}">${anfQual(l) ? "Qualifiziert" : "Nicht qualifiziert"}</span>${anfInv(l) ? `<span class="chip">${esc(anfInv(l))}</span>` : ""}` : `<span class="chip gold">${esc(l.pattern_label||l.pattern)}</span>`}
+        ${isCal(l) ? kontaktChip(l) : isLos(l) ? `<span class="chip gold">Verlosung</span>` : isAnf(l) ? `<span class="chip ${anfQual(l) ? "gold" : "nq"}">${anfQual(l) ? "Qualifiziert" : "Nicht qualifiziert"}</span>${anfInv(l) ? `<span class="chip">${esc(anfInv(l))}</span>` : ""}` : isVis(l) ? `${l.pattern_label ? `<span class="chip gold">${esc(l.pattern_label)}</span>` : ""}${l.picks && l.picks.wichtig ? `<span class="chip">Wichtigkeit ${esc(l.picks.wichtig)}/10</span>` : ""}${l.picks && l.picks.papier ? `<span class="chip">Auf Papier</span>` : ""}` : `<span class="chip gold">${esc(l.pattern_label||l.pattern)}</span>`}
         <span class="chip">${esc(quelleName(l))}</span>
         ${typeof l.overall === "number" ? `<span>Gesamt ${l.overall}</span>` : ""}
         ${l.lowest ? `<span>Mehr Aufmerksamkeit: ${esc(dimLabel(l.lowest))}</span>` : ""}
@@ -364,7 +365,7 @@ function openLead(id){
     return `<div class="ans"><p class="q"><em>${a.n}</em> ${esc(a.question)}</p><p class="a">${v}</p></div>`;
   }).join("");
   document.getElementById("panel").innerHTML = `
-    <div class="head"><div><h2>${esc(l.name)}</h2><p>${[l.pattern_label||l.pattern, quelleName(l), fmt(l.created_at), isWeb(l) ? "zum Webinar angemeldet" : "", comSeit(l) ? "in der Community seit " + tagKurz(comSeit(l)) : ""].filter(Boolean).map(esc).join(" \u00b7 ")}</p></div><button class="x" id="close" aria-label="Schließen">\u00d7</button></div>
+    <div class="head"><div><h2>${esc(l.name)}</h2><p>${[l.pattern_label||(isVis(l) ? "" : l.pattern), quelleName(l), fmt(l.created_at), isWeb(l) ? "zum Webinar angemeldet" : "", comSeit(l) ? "in der Community seit " + tagKurz(comSeit(l)) : ""].filter(Boolean).map(esc).join(" \u00b7 ")}</p></div><button class="x" id="close" aria-label="Schließen">\u00d7</button></div>
     <section>
       <div class="kv">
         ${l.email ? `<span>E-Mail</span><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}
@@ -379,8 +380,9 @@ function openLead(id){
         ${l.email && isCal(l) ? (l.lead_extra && l.lead_extra.kontakt === "ja" ? `<a class="btn sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent("Dein Adventskalender")}&body=${encodeURIComponent(`Hallo ${l.name},\n\nschön, dass du beim Adventskalender dabei bist. \n\nLiebe Grüße`)}">E-Mail schreiben</a>` : `<span class="hint">Keine Kontakt-Einwilligung. Bitte nicht per E-Mail anschreiben.</span>`) : ""}
         ${l.email && isLos(l) ? `<a class="btn sm" href="${mailtoGewinn(l)}">Gewinn-Mail schreiben</a>` : ""}
         ${l.email && isAnf(l) ? `<a class="btn sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent("Deine Anfrage zur 1:1-Begleitung")}&body=${encodeURIComponent(`Hallo ${l.name},\n\ndanke für deine Anfrage zur 1:1-Begleitung.\n\nLiebe Grüße\nYassi`)}">E-Mail schreiben</a>` : ""}
+        ${l.email && isVis(l) ? `<a class="btn sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent("Dein Vision Call")}&body=${encodeURIComponent(`Hallo ${l.name},\n\ndanke, dass du mir deine Antworten aus dem Vision Board Webinar geschickt hast.\n\nLiebe Grüße\nYassi`)}">E-Mail schreiben</a>` : ""}
         ${l.email && isQuiz(l) ? (() => { const m = followUpMail(l); return `<a class="btn sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}">E-Mail schreiben</a><button class="btn ghost sm" id="copymail">Mail-Text kopieren</button>`; })() : ""}
-        ${l.whatsapp ? `<a class="btn ${l.email?"ghost ":""}sm" href="${wa(l.whatsapp)}?text=${encodeURIComponent(isAnf(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration. Danke für deine Anfrage zur 1:1-Begleitung🤍` : `Hallo ${l.name}, danke, dass du den Check-in gemacht hast. Dein Ergebnis war ${l.pattern_label||""}. Wie geht es dir damit?`)}" target="_blank" rel="noopener">WhatsApp schreiben</a>` : ""}
+        ${l.whatsapp ? `<a class="btn ${l.email?"ghost ":""}sm" href="${wa(l.whatsapp)}?text=${encodeURIComponent(isAnf(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration. Danke für deine Anfrage zur 1:1-Begleitung🤍` : isVis(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration. Danke, dass du mir deine Antworten aus dem Vision Board Webinar geschickt hast🤍` : `Hallo ${l.name}, danke, dass du den Check-in gemacht hast. Dein Ergebnis war ${l.pattern_label||""}. Wie geht es dir damit?`)}" target="_blank" rel="noopener">WhatsApp schreiben</a>` : ""}
         <button class="btn ghost sm" id="copylead">Zusammenfassung kopieren</button>
         ${l.email ? `<button class="btn ghost sm" id="syslead">Für systeme.io exportieren</button>` : ""}
       </div>
@@ -414,7 +416,7 @@ function openLead(id){
     try { await navigator.clipboard.writeText(`Betreff: ${m.subject}\n\n${m.body}`); toast("Mail-Text kopiert"); } catch(e){ toast("Kopieren ist hier nicht möglich"); }
   };
   document.getElementById("copylead").onclick = async () => {
-    const t = `${l.name}${l.email?" \u00b7 "+l.email:""}${l.whatsapp?" \u00b7 "+l.whatsapp:""}${l.instagram?" \u00b7 @"+l.instagram:""}\n${l.assessment_title||l.assessment_id}: ${l.pattern_label||l.pattern}\n` +
+    const t = isVis(l) ? `${[l.name, l.email, l.whatsapp].filter(Boolean).join(" \u00b7 ")}\n${quelleName(l)}, ${fmt(l.created_at)}\n\n` + (l.answers||[]).map(a => `${a.question}\n${a.answer}`).join("\n\n") : `${l.name}${l.email?" \u00b7 "+l.email:""}${l.whatsapp?" \u00b7 "+l.whatsapp:""}${l.instagram?" \u00b7 @"+l.instagram:""}\n${l.assessment_title||l.assessment_id}: ${l.pattern_label||l.pattern}\n` +
       scores.map(([k,v]) => `${dimLabel(k)} ${v}/100`).join(", ") + `\nMehr Aufmerksamkeit: ${dimLabel(l.lowest||"")}\n${fmt(l.created_at)}`;
     try { await navigator.clipboard.writeText(t); toast("Kopiert"); } catch(e){ toast("Kopieren ist hier nicht möglich"); }
   };
@@ -482,7 +484,7 @@ function sysRows(leads){
   const byMail = new Map(); let skipped = 0;
   [...leads].sort((a,b) => String(b.created_at).localeCompare(String(a.created_at))).forEach(l => {
     if (!l.email) { skipped++; return; }
-    const key = l.email.trim().toLowerCase(), src = isCal(l) ? "Adventskalender" : isLos(l) ? "Verlosung" : isAnf(l) ? "1:1-Anfrage" : "Check-in", ex = byMail.get(key);
+    const key = l.email.trim().toLowerCase(), src = isCal(l) ? "Adventskalender" : isLos(l) ? "Verlosung" : isAnf(l) ? "1:1-Anfrage" : isVis(l) ? "Vision Board" : "Check-in", ex = byMail.get(key);
     if (ex){
       if (!ex.sources.includes(src)) ex.sources.push(src);
       if (!ex.quiz && isQuiz(l)) ex.quiz = l;
