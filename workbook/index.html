@@ -108,8 +108,19 @@ section.block .lead{color:var(--muted); margin:0 0 20px}
 .tipps .btn{margin-top:6px}
 .tipps + .tipps{margin-top:18px}
 @font-face{font-family:"Montserrat"; font-style:italic; font-weight:400; font-display:swap; src:url(/adventskalender/fonts/Montserrat-italic-400-latin.woff2) format("woff2")}
-.q .einstieg{font-family:var(--sans); font-style:italic; font-weight:400; font-size:17px; line-height:1.45; color:var(--ink); margin:0 0 10px}
-.q h2.fq{font-size:clamp(21px,5.6vw,24px); font-weight:600; line-height:1.25}
+.q .einstieg{font-family:var(--sans); font-size:16px; line-height:1.5; color:var(--muted); margin:0 0 8px}
+.q h2.fq{font-family:var(--sans); font-weight:600; font-size:19px; line-height:1.4; margin:0 0 16px; text-wrap:pretty}
+/* Knopf immer an derselben Stelle: unten am Bildschirmrand */
+.q.voll{display:flex; flex-direction:column; min-height:calc(100vh - 62px); min-height:calc(100dvh - 62px); padding-bottom:0}
+.q.voll .next{margin-top:auto; position:sticky; bottom:0; background:var(--bg); padding:14px 0 calc(18px + env(safe-area-inset-bottom,0px)); box-shadow:0 -14px 14px -6px var(--bg)}
+.q.voll .hilfe{margin-bottom:18px}
+.cover{border-radius:18px; padding:44px 26px 36px; text-align:center; margin:6px 0 22px}
+.cover .wordmark{font-size:26px; margin:0 0 22px}
+.cover h2{font-family:var(--serif); font-weight:700; font-size:clamp(34px,9.5vw,44px); line-height:1.05; color:var(--night-ink); margin:0 0 22px}
+.cover ul{list-style:none; margin:0; padding:0; color:var(--night-muted); font-size:15px; line-height:1.9}
+.mitnehmen{background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:16px 18px; margin:0 0 22px}
+.mitnehmen p{margin:0 0 10px; font-weight:600}
+.mitnehmen .status{margin:8px 0 0; text-align:left}
 .hilfe{margin:14px 0 0; font-size:15px; color:var(--muted)}
 .hilfe summary{cursor:pointer; padding:8px 0; color:var(--ink); text-decoration:underline; text-underline-offset:3px}
 .hilfe p{margin:4px 0 8px}
@@ -124,7 +135,7 @@ section.block .lead{color:var(--muted); margin:0 0 20px}
 .karte .kopfz{display:flex; justify-content:space-between; align-items:baseline; gap:12px}
 .karte .in{background:var(--bg); margin-top:12px}
 .link{background:none; border:0; padding:6px 0; color:var(--muted); font-size:14px; text-decoration:underline; text-underline-offset:3px; cursor:pointer}
-.worte{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0}
+.worte{display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 0}
 .worte:empty{display:none}
 .wort{display:inline-flex; align-items:center; min-height:40px; background:var(--sand); border:1px solid var(--rule); border-radius:20px; padding:0 14px; font-size:14px; color:var(--ink); text-decoration:none; overflow-wrap:anywhere}
 .zwei{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0 16px}
@@ -155,7 +166,7 @@ section.block .lead{color:var(--muted); margin:0 0 20px}
 const COACH = "mindspiration";                    // muss zu COACH_SLUG auf Netlify passen
 const QUELLE = { id: "visionboard-workbook", title: "Vision Board Workbook" };
 /* Buchungslink für den Vision Call. Zurzeit der Wegweiser-Call (30 Minuten). */
-const CALL = { url: "https://calendly.com/yaaaaaassi/wegweiser-call", minuten: 30, nameInCalendly: "Wegweiser-Call" };
+const CALL = { url: "https://calendly.com/yaaaaaassi/wegweiser-call", nameInCalendly: "Wegweiser-Call" };
 /* Startseiten, wie in Yassis Präsentation. Sie öffnen sich in einem neuen Tab, das Workbook bleibt offen. */
 const CANVA = "https://www.canva.com/", PINTEREST = "https://www.pinterest.com/";
 const DATENSCHUTZ = "https://www.mindspiration.co/datenschutz";
@@ -173,8 +184,8 @@ const FRAGEN = [
   { id:"alltag", part:F27, board:true, titel:"Alltag und Arbeit", einstieg:"Stell dir einen Tag in 2027 vor, an dem du dich rundum gut um dich selbst kümmerst:", q:"Welche kleinen Rituale, Gewohnheiten oder Szenen helfen dir, dich stark, gesund und ausgeglichen zu fühlen?",
     hilfe:["Mahlzeiten, Bewegung, kleine Pausen, Schlaf, Abendrituale und auch deine Arbeit, zum Beispiel pünktlich Feierabend machen."], bsp:"Frühstück, Yoga, Abendritual" }
 ];
-const SCHRITT = { id:"schritt", part:"Zum Abschluss", titel:"Mein kleiner Schritt im Januar", q:"Welchen kleinen Schritt machst du im Januar?", hint:"So klein, dass du ihn auch an einem schlechten Tag schaffst.",
-  hilfe:["Wenn auf deinem Board Bücher sind, leg dir eins neben das Bett. Wenn da deine Freundin ist, schreib ihr und frag nach einem Termin."] };
+const SCHRITT = { id:"schritt", part:"Zum Abschluss", titel:"Mein kleiner Schritt im Januar", einstieg:"Schau auf dein Board und nimm das Bild, das dir gerade am wichtigsten ist:", q:"Welchen kleinen Schritt machst du dafür im Januar?",
+  hilfe:["So klein, dass du ihn auch an einem schlechten Tag schaffst.","Wenn auf deinem Board Bücher sind, leg dir eins neben das Bett. Wenn da deine Freundin ist, schreib ihr und frag nach einem Termin."] };
 const BOARD = FRAGEN.filter(f => f.board);
 const THEMEN = [...BOARD.map(f => f.titel), "Weiß ich noch nicht"];
 
@@ -233,11 +244,10 @@ function zurueck(s){ $("back").onclick = () => { if (rueckZu){ const r = rueckZu
 
 function frage(f){
   const inGruppe = FRAGEN.filter(x => x.part === f.part), n = inGruppe.indexOf(f);
-  app.innerHTML = kopf(f.id, inGruppe.length ? `${n+1} von ${inGruppe.length}` : "") + `<div class="wrap q">
+  app.innerHTML = kopf(f.id, inGruppe.length ? `${n+1} von ${inGruppe.length}` : "") + `<div class="wrap q voll">
     <p class="part">${esc(f.part)}${f.board ? " · " + esc(f.titel) : ""}</p>
     ${f.einstieg ? `<p class="einstieg">${esc(f.einstieg)}</p>` : ""}
     <h2 id="fq" class="fq">${esc(f.q)}</h2>
-    ${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : `<div style="height:12px"></div>`}
     <div class="field"><textarea id="v" rows="6" maxlength="4000" aria-labelledby="fq" placeholder="Schreib einfach, wie es dir in den Sinn kommt.">${esc(st.a[f.id]||"")}</textarea></div>
     <details class="hilfe"><summary>Dir fällt gerade nichts ein?</summary>${f.hilfe.map(h => `<p>${esc(h)}</p>`).join("")}</details>
     <div class="next"><button class="btn" id="weiter">${rueckZu ? "Fertig" : "Weiter"}</button></div>
@@ -249,21 +259,30 @@ function frage(f){
 
 /* Suchwörter: aus jeder Antwort zwei oder drei Wörter, jedes öffnet die Pinterest-Suche */
 const woerter = t => val(t).split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 8);
-const wortLinks = t => woerter(t).map(w => `<a class="wort" href="${PINTEREST}search/pins/?q=${encodeURIComponent(w)}" target="_blank" rel="noopener">„${esc(w)}“ auf Pinterest suchen</a>`).join("");
+const wortLinks = t => woerter(t).map(w => `<a class="wort" href="${PINTEREST}search/pins/?q=${encodeURIComponent(w)}" target="_blank" rel="noopener">${esc(w)}</a>`).join("");
+/* Vorschläge: die Hauptwörter aus ihrer Antwort (im Deutschen großgeschrieben). Sie kann sie ändern oder ergänzen. */
+const KEIN_WORT = new Set("ich du er sie es wir ihr mich mir dich dir uns euch mein meine meinem meinen meiner dein deine der die das den dem des ein eine einen einem einer eines kein keine und oder aber auch nicht noch nur schon sehr mehr viel viele wenig ganz gern gerne wieder immer oft manchmal einmal mal dann wenn weil dass als wie was wer wo mit ohne für von vom zu zum zur bei beim nach vor aus auf an am in im um über unter durch gegen bis seit zwischen neben hinter jeden jede jeder jedes jeden alle alles etwas nichts man sich so da hier dort heute morgen morgens mittags abends nachts später früher zeit tag tage tagen woche wochen jahr jahre moment momente mensch menschen leben dinge sache sachen möchte will kann soll darf muss habe hat bin ist sind war wäre werde wird machen mache gehen gehe haben sein einfach endlich wirklich vielleicht zusammen regelmäßig pro montags dienstags mittwochs donnerstags freitags samstags sonntags".split(" "));
+function vorschlag(text){
+  const w = val(text).split(/[^A-Za-zÄÖÜäöüß-]+/).filter(x => x.length > 2 && !KEIN_WORT.has(x.toLowerCase()));
+  let gut = w.filter(x => /^[A-ZÄÖÜ]/.test(x));
+  if (gut.length < 2) gut = w.filter(x => /^[A-ZÄÖÜ]/.test(x) || x.length > 4);          // alles kleingeschrieben: längere Wörter nehmen
+  return [...new Map(gut.map(x => [x.toLowerCase(), x[0].toUpperCase() + x.slice(1)])).values()].slice(0, 5);
+}
 function worte(){
-  app.innerHTML = kopf("worte") + `<div class="wrap q">
+  BOARD.forEach(f => { if (st.w[f.id] === undefined && val(st.a[f.id])) st.w[f.id] = vorschlag(st.a[f.id]).join(", "); });
+  save();
+  app.innerHTML = kopf("worte") + `<div class="wrap q voll">
     <p class="part">Jetzt gestalten</p>
     <h2>Aus deinen Antworten wird dein Vision Board</h2>
     <div class="zwei">
       <a class="btn ghost" href="${CANVA}" target="_blank" rel="noopener">Canva öffnen</a>
       <a class="btn ghost" href="${PINTEREST}" target="_blank" rel="noopener">Pinterest öffnen</a>
     </div>
-    <p class="hint">Schreib zu jeder Antwort zwei, drei Suchwörter und tippe sie an.</p>
+    <p class="hint">Das sind Suchwörter aus deinen Antworten. Tipp eins an oder ändere sie.</p>
     ${BOARD.map(f => `<div class="karte field">
       <h3>${esc(f.titel)}</h3>
-      ${val(st.a[f.id]) ? `<p class="antwort">${esc(val(st.a[f.id]))}</p>` : `<p class="offen">Hier ist noch Platz für deine Antwort.</p>`}
-      <div class="in"><input id="w-${f.id}" type="text" maxlength="200" autocomplete="off" aria-label="Suchwörter zu ${esc(f.titel)}" placeholder="z. B. ${esc(f.bsp)}" value="${esc(st.w[f.id]||"")}"></div>
       <div class="worte" id="l-${f.id}">${wortLinks(st.w[f.id])}</div>
+      <div class="in"><input id="w-${f.id}" type="text" maxlength="200" autocomplete="off" aria-label="Suchwörter zu ${esc(f.titel)}" placeholder="z. B. ${esc(f.bsp)}" value="${esc(st.w[f.id]||"")}"></div>
     </div>`).join("")}
     <div class="next"><button class="btn" id="weiter">Weiter</button></div>
   </div>`;
@@ -275,31 +294,18 @@ function worte(){
 /* ================= Zusammenfassung + PDF ================= */
 const ALLE = [...FRAGEN, SCHRITT];
 function zusammenfassung(){
-  app.innerHTML = kopf("zusammenfassung") + `<div class="wrap q">
-    <p class="part">Deine Zusammenfassung</p>
-    <h2>Das ist deine Grundlage für 2027</h2>
-    <p class="hint">Nimm sie mit und gestalte dein Vision Board damit in Ruhe weiter.</p>
-    ${ALLE.map(f => `<div class="karte">
-      <div class="kopfz"><h3>${esc(f.titel)}</h3><button class="link" data-f="${f.id}" aria-label="${esc(f.titel)} ändern">Ändern</button></div>
-      <p class="frage">${esc(f.q)}</p>
-      ${val(st.a[f.id]) ? `<p class="antwort">${esc(val(st.a[f.id]))}</p>` : `<p class="offen">Noch offen</p>`}
-      ${f.board ? `<div class="worte">${wortLinks(st.w[f.id])}</div>` : ""}
-    </div>`).join("")}
-    <div class="next">
-      <button class="btn" id="pdf" disabled>PDF wird vorbereitet …</button>
-      <button class="btn ghost" id="kopie">Als Text kopieren</button>
+  app.innerHTML = kopf("zusammenfassung") + `<div class="wrap q voll">
+    <div class="cover dark">
+      <p class="wordmark">Mindspiration</p>
+      <h2>Mein Vision Board 2027</h2>
+      <ul>${BOARD.map(f => `<li>${esc(f.titel)}</li>`).join("")}<li>Mein kleiner Schritt im Januar</li></ul>
     </div>
-    <p class="status" id="status" role="status"></p>
-    <div class="next"><button class="btn" id="weiter">Weiter zu deinem Geschenk</button></div>
+    <h2 class="fq">Das ist deine Grundlage für 2027.</h2>
+    <p class="einstieg">Alles, was du heute aufgeschrieben hast, steckt hier drin.</p>
+    <div class="next"><button class="btn" id="weiter">Weiter</button></div>
   </div>`;
-  app.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { rueckZu = "zusammenfassung"; geheZu(b.dataset.f); });
   $("weiter").onclick = () => geheZu("geschenk");
   zurueck("zusammenfassung");
-  pdfKnopf($("pdf"), $("status"));
-  $("kopie").onclick = async () => {
-    try { await navigator.clipboard.writeText(alsText()); $("status").textContent = "Kopiert. Du kannst den Text jetzt zum Beispiel in deine Notizen einfügen."; }
-    catch(e){ $("status").textContent = "Kopieren geht hier leider nicht. Lad dir stattdessen das PDF herunter."; }
-  };
 }
 function alsText(){
   return "Mein Vision Board 2027\n\n" + ALLE.map(f => `${f.titel}\n${f.q}\n${val(st.a[f.id]) || "(noch offen)"}${f.board && woerter(st.w[f.id]).length ? "\nSuchwörter: " + woerter(st.w[f.id]).join(", ") : ""}`).join("\n\n") + "\n\nmindspiration.co";
@@ -397,10 +403,13 @@ const FELDER = [
 function geschenk(){
   const k = st.k;
   app.innerHTML = kopf("geschenk") + `<div class="wrap q">
+    ${st.papier ? "" : `<div class="mitnehmen"><p>Deine Grundlage für 2027 zum Mitnehmen</p>
+      <button class="btn ghost" id="pdf" disabled>PDF wird vorbereitet …</button><p class="status" id="status" role="status"></p></div>`}
     <div class="geschenk dark">
       <p class="tag">Mein Geschenk für dich🤍</p>
       <h2>Dein persönlicher Vision Call</h2>
-      <p>${CALL.minuten} Minuten nur für dich und ein Thema von deinem Board. ${st.papier ? "Schreib mir kurz, worum es dir geht" : "Schick mir deine Antworten"} und such dir danach direkt deinen Termin aus.</p>
+      <p>Zeit nur für dich, um das, was du dir für dich wünschst, auch wirklich in dein Leben zu holen.</p>
+      <p>${st.papier ? "Schreib mir kurz, worum es dir geht," : "Schick mir deine Antworten"} und such dir danach direkt deinen Termin aus.</p>
     </div>
     <div class="feld"><span class="lbl" id="l1">Welches Thema möchtest du mit mir anschauen?</span>
       <div class="opts" role="group" aria-labelledby="l1">${THEMEN.map(t => `<button class="opt" data-t="${esc(t)}" aria-pressed="${k.thema===t}">${esc(t)}</button>`).join("")}</div></div>
@@ -421,6 +430,7 @@ function geschenk(){
   if (st.papier) $("notiz").oninput = e => { k.notiz = e.target.value; save(); };
   FELDER.forEach(f => { $("k-"+f.id).oninput = e => { st.k[f.id] = e.target.value; save(); $("f-"+f.id).classList.remove("bad"); }; });
   $("senden").onclick = senden;
+  if ($("pdf")) pdfKnopf($("pdf"), $("status"));
   zurueck("geschenk");
   if (st.papier) $("back").onclick = () => geheZu("start");
 }
@@ -467,17 +477,18 @@ function termin(){
   <div class="res-hero dark"><div class="wrap">
     <p class="wordmark">Mindspiration</p>
     <h1>Danke${name ? ", " + esc(name) : ""}. ${st.papier ? "Deine Nachricht ist" : "Deine Antworten sind"} bei mir🤍</h1>
-    <p class="tag">Jetzt fehlt nur noch dein Termin.</p>
-    <p>In ${CALL.minuten} Minuten schauen wir uns ein Thema aus deinem Vision Board an und finden deine nächsten Schritte. Wenn du magst, erzähle ich dir am Ende auch, wie ich dich in meiner <span class="nw">1:1-Begleitung</span> weiter unterstützen kann. Der Call ist kostenlos und unverbindlich.</p>
+    <p class="tag">So geht es jetzt weiter</p>
+    <p>In deinem Vision Call schauen wir uns dein Thema an und besprechen gemeinsam deine nächsten Schritte, damit du es dir in dein Leben holen kannst.</p>
+    <p>Der Call ist kostenlos und unverbindlich. Such dir hier einfach einen Termin aus.</p>
   </div></div>
   <section class="block"><div class="wrap">
     <h3>Such dir deinen Termin aus</h3>
-    <p class="lead">Vision Call · ${CALL.minuten} Minuten · kostenlos${CALL.nameInCalendly ? `. Im Kalender heißt er „${esc(CALL.nameInCalendly)}“.` : ""}</p>
+    <p class="lead">Vision Call · kostenlos${CALL.nameInCalendly ? `. Im Kalender heißt er „${esc(CALL.nameInCalendly)}“.` : ""}</p>
     <div class="cal"><div class="termin" id="calendly"></div></div>
     <p class="cal-alt">Der Kalender lädt nicht? <a href="${esc(url)}" target="_blank" rel="noopener">Hier geht es direkt zur Terminauswahl.</a></p>
-    ${st.papier ? "" : `<div class="q" style="padding-bottom:0"><button class="btn ghost" id="zurueckZ">Zurück zu meiner Zusammenfassung und zum PDF</button></div>`}
+    ${st.papier ? "" : `<div class="q" style="padding-bottom:0"><button class="btn ghost" id="zurueckZ">Zurück zum PDF</button></div>`}
   </div></section>`;
-  if ($("zurueckZ")) $("zurueckZ").onclick = () => geheZu("zusammenfassung");
+  if ($("zurueckZ")) $("zurueckZ").onclick = () => geheZu("geschenk");
   const box = $("calendly"), los = () => { try { window.Calendly.initInlineWidget({ url, parentElement: box }); } catch(e){} };
   if (window.Calendly) return los();
   const s = document.createElement("script"); s.src = "https://assets.calendly.com/assets/external/widget.js"; s.async = true; s.onload = los; document.body.appendChild(s);
