@@ -8,6 +8,7 @@ One Netlify site, one lead list.
 - Adventskalender: `/adventskalender/`
 - Vision board webinar workbook: `/workbook/`
 - QR code for the workbook (share screen or save for slides): `/workbook/qr.html`
+- Short path for women who wrote on paper (show at the end): `/workbook/?papier`, QR code: `/workbook/qr.html?papier`
 - Lead list for all: `/admin`
 
 ## Deploy

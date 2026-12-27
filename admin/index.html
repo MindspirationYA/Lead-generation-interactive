@@ -473,7 +473,9 @@ function download(text, name, bom){
    Every lead with an email goes in (Yassi's decision, 20.11.2026). The column
    "Kontakt erlaubt" says ja/nein: Check-in = consent box ticked,
    Adventskalender = "Kontakt erlaubt" ticked. "ja" wins if she agreed anywhere.
-   One row per email address: a woman who did both is merged, newest data first. */
+   One row per email address: a woman who did both is merged, newest data first.
+   27.12.2026: Vision Board Workbook fragt keine Einwilligung ab. Diese Frauen bekommen in der Spalte
+   "Tag" den Wert "Teilnahme Webinar"; kommen sie nur von dort, steht bei "Kontakt erlaubt" "nicht gefragt". */
 const SYS_RANGES = { heute:"Heute", woche:"Letzte 7 Tage", monat:"Letzte 30 Tage" };
 const hasConsent = l => isCal(l) ? !!(l.lead_extra && l.lead_extra.kontakt === "ja") : !!(l.lead_extra && l.lead_extra.consent === "ja");
 function sinceFor(range){
@@ -502,12 +504,13 @@ function sysPhone(p){
   return raw.startsWith("+") ? "+" + digits : raw.startsWith("00") ? "+" + digits.slice(2) : digits;
 }
 function sysCsv(rows){
-  const head = ["Email","First name","Phone number","Quelle","Muster","Mehr Aufmerksamkeit","Selbstwert","Grenzen","Energie","Richtung","Kontakt erlaubt","Eingetragen am"];
+  const head = ["Email","First name","Phone number","Quelle","Muster","Mehr Aufmerksamkeit","Selbstwert","Grenzen","Energie","Richtung","Kontakt erlaubt","Eingetragen am","Tag"];
   const cell = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
   const lines = [head.map(cell).join(",")].concat(rows.map(r => {
     const q = r.quiz || {}, sc = q.scores || {};
     return [r.email, String(r.lead.name || "").trim(), sysPhone(r.phone), r.sources.join(" + "), q.pattern_label || "", q.lowest ? dimLabel(q.lowest) : "",
-      sc.selbstwert ?? "", sc.grenzen ?? "", sc.energie ?? "", sc.richtung ?? "", r.ok ? "ja" : "nein", String(r.lead.created_at || "").slice(0,10)].map(cell).join(",");
+      sc.selbstwert ?? "", sc.grenzen ?? "", sc.energie ?? "", sc.richtung ?? "", r.ok ? "ja" : r.sources.every(s => s === "Vision Board") ? "nicht gefragt" : "nein", String(r.lead.created_at || "").slice(0,10),
+      r.sources.includes("Vision Board") ? "Teilnahme Webinar" : ""].map(cell).join(",");
   }));
   return lines.join("\r\n") + "\r\n";
 }

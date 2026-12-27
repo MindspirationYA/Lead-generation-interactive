@@ -103,11 +103,13 @@ section.block .lead{color:var(--muted); margin:0 0 20px}
 
 /* nur Workbook */
 .intro .btn + .btn{margin-top:10px}
-.tipps{border-top:1px solid var(--night-rule); margin:30px auto 0; padding:18px 0 0; max-width:30em; font-size:14px; color:var(--night-muted)}
+.tipps{margin:22px auto 0; max-width:30em; font-size:13px; color:#c3cccd; text-align:center}
 .tipps p{margin:0 0 10px}
 .tipps .btn{margin-top:6px}
 .tipps + .tipps{margin-top:18px}
-.q .einstieg{font-family:var(--accent); font-style:italic; font-weight:500; font-size:21px; line-height:1.35; color:var(--muted); margin:0 0 8px}
+@font-face{font-family:"Montserrat"; font-style:italic; font-weight:400; font-display:swap; src:url(/adventskalender/fonts/Montserrat-italic-400-latin.woff2) format("woff2")}
+.q .einstieg{font-family:var(--sans); font-style:italic; font-weight:400; font-size:17px; line-height:1.45; color:var(--ink); margin:0 0 10px}
+.q h2.fq{font-size:clamp(21px,5.6vw,24px); font-weight:600; line-height:1.25}
 .hilfe{margin:14px 0 0; font-size:15px; color:var(--muted)}
 .hilfe summary{cursor:pointer; padding:8px 0; color:var(--ink); text-decoration:underline; text-underline-offset:3px}
 .hilfe p{margin:4px 0 8px}
@@ -125,6 +127,8 @@ section.block .lead{color:var(--muted); margin:0 0 20px}
 .worte{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0}
 .worte:empty{display:none}
 .wort{display:inline-flex; align-items:center; min-height:40px; background:var(--sand); border:1px solid var(--rule); border-radius:20px; padding:0 14px; font-size:14px; color:var(--ink); text-decoration:none; overflow-wrap:anywhere}
+.zwei{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0 16px}
+.zwei .btn{min-height:48px; padding:0 12px; font-size:15px}
 .weg{margin:0 0 18px; padding:0 0 0 22px}
 .weg li{margin:0 0 16px; padding-left:4px}
 .weg .btn{margin-top:10px; min-height:48px}
@@ -155,14 +159,9 @@ const CALL = { url: "https://calendly.com/yaaaaaassi/wegweiser-call", minuten: 3
 /* Startseiten, wie in Yassis Präsentation. Sie öffnen sich in einem neuen Tab, das Workbook bleibt offen. */
 const CANVA = "https://www.canva.com/", PINTEREST = "https://www.pinterest.com/";
 const DATENSCHUTZ = "https://www.mindspiration.co/datenschutz";
-const EINWILLIGUNG = "Ich bin einverstanden, dass Yassi von Mindspiration meine Angaben und alle Antworten aus diesem Workbook speichert und liest, um meinen Vision Call vorzubereiten und mich dazu per E-Mail oder, falls angegeben, per WhatsApp zu kontaktieren. Das gilt auch für sehr persönliche Angaben, zum Beispiel zu meiner Gesundheit, falls ich welche gemacht habe. Ich kann das jederzeit widerrufen. Mehr dazu in der {link}.";
 
-const R = "Rückblick", F27 = "Deine 5 Fragen für 2027";
+const F27 = "Deine 5 Fragen für 2027";
 const FRAGEN = [
-  { id:"mitnehmen", part:R, titel:"Das nehme ich mit", q:"Was nimmst du aus diesem Jahr mit?", hint:"Ein Moment, ein Mensch oder etwas, das du über dich gelernt hast.",
-    hilfe:["Das darf etwas ganz Kleines sein. Auch in einem schweren Jahr gab es vielleicht etwas, das dir gutgetan hat. Wenn dir nichts einfällt, ist das auch okay."] },
-  { id:"hierlassen", part:R, titel:"Das darf hierbleiben", q:"Was darf hierbleiben?", hint:"Ein Gedanke, ein Druck oder eine Erwartung, die nicht mehr zu dir passt.",
-    hilfe:["Zum Beispiel der Gedanke, dass du schon weiter sein müsstest."] },
   { id:"ruhe", part:F27, board:true, titel:"Innere Ruhe", einstieg:"Stell dir vor, du bist im neuen Jahr angekommen und fühlst dich innerlich ruhiger:", q:"Welche Momente, Aktivitäten oder kleinen Auszeiten erlebst du, die dir diese Ruhe schenken?",
     hilfe:["Szenen aus deinem Alltag, Spaziergänge, Sport, Hobbys, kleine Pausen. Alles, was dir guttut, zählt.","Welche kleine Auszeit hat dir zuletzt gutgetan?"], bsp:"Wald, Tee, Morgenlicht" },
   { id:"beziehungen", part:F27, board:true, titel:"Beziehungen", einstieg:"Stell dir vor, die Verbindungen in deinem Leben tun dir gut:", q:"Mit welchen Menschen verbringst du Zeit und wie sieht diese Zeit aus?",
@@ -192,7 +191,7 @@ save();
 const $ = id => document.getElementById(id);
 const val = v => String(v || "").trim();
 const vorname = () => val(st.k.name).split(/\s+/)[0] || "";
-const SCHRITTE = [...FRAGEN.map(f => f.id), "worte", "schritt", "zusammenfassung", "geschenk", "kontakt"];
+const SCHRITTE = [...FRAGEN.map(f => f.id), "worte", "schritt", "zusammenfassung", "geschenk"];
 let rueckZu = null;   // gesetzt, wenn sie aus der Zusammenfassung heraus eine Antwort ändert
 const geheZu = s => { st.step = s; save(); render(); };
 const weiterAb = s => { if (rueckZu){ const r = rueckZu; rueckZu = null; return geheZu(r); } geheZu(SCHRITTE[SCHRITTE.indexOf(s)+1]); };
@@ -201,7 +200,7 @@ function render(){
   window.scrollTo(0,0);
   const s = st.step, f = FRAGEN.find(x => x.id === s);
   if (f) return frage(f);
-  ({ worte, schritt: () => frage(SCHRITT), zusammenfassung, geschenk, kontakt, termin }[s] || start)();
+  ({ worte, schritt: () => frage(SCHRITT), zusammenfassung, geschenk, termin }[s] || start)();
 }
 
 function start(){
@@ -210,19 +209,14 @@ function start(){
   <div class="intro dark"><div class="wrap">
     <p class="wordmark">Mindspiration</p>
     <h1>Dein Vision Board Workbook für 2027</h1>
-    <p class="lede">Hier beantwortest du im Webinar Schritt für Schritt deine Fragen. Am Ende kannst du alles herunterladen und mitnehmen. Und es wartet ein kleines Geschenk auf dich🤍</p>
+    <p class="lede">Deine fünf Fragen für dein Vision Board, Schritt für Schritt🤍</p>
     <button class="btn" id="los">${angefangen ? "Da weitermachen, wo du warst" : "Los geht's"}</button>
     ${angefangen ? `<button class="btn ghost" id="neu">Von vorn beginnen</button>` : ""}
     <div class="tipps">
-      ${speichernGeht ? `<p>Deine Antworten bleiben nur hier auf deinem Gerät. Ich sehe sie erst, wenn du sie mir am Ende selbst schickst.</p>` : `<p><b>Dein Browser kann gerade nichts speichern, zum Beispiel weil du im privaten Modus bist. Öffne den Link am besten in einem normalen Fenster, damit nichts verloren geht.</b></p>`}
-    </div>
-    <div class="tipps">
-      <p>Du hast lieber auf Papier mitgeschrieben? Dann musst du hier nicht alles noch einmal abtippen.</p>
-      <button class="btn ghost" id="papier">Ich habe auf Papier geschrieben</button>
+      ${speichernGeht ? `<p>Deine Antworten bleiben auf deinem Gerät, bis du sie selbst abschickst.</p>` : `<p><b>Dein Browser kann gerade nichts speichern, zum Beispiel weil du im privaten Modus bist. Öffne den Link am besten in einem normalen Fenster, damit nichts verloren geht.</b></p>`}
     </div>
   </div></div>`;
   $("los").onclick = () => geheZu((st.papier = false) || angefangen && st.letzter && st.letzter !== "start" && st.letzter !== "termin" ? st.letzter : SCHRITTE[0]);
-  $("papier").onclick = () => { st.papier = true; geheZu("geschenk"); };
   const n = $("neu");
   if (n) n.onclick = () => { if (n.dataset.sicher !== "1"){ n.dataset.sicher = "1"; n.textContent = "Wirklich alles löschen? Nochmal tippen"; return; } st = leer(); geheZu(SCHRITTE[0]); };
 }
@@ -242,13 +236,11 @@ function frage(f){
   app.innerHTML = kopf(f.id, inGruppe.length ? `${n+1} von ${inGruppe.length}` : "") + `<div class="wrap q">
     <p class="part">${esc(f.part)}${f.board ? " · " + esc(f.titel) : ""}</p>
     ${f.einstieg ? `<p class="einstieg">${esc(f.einstieg)}</p>` : ""}
-    <h2 id="fq">${esc(f.q)}</h2>
+    <h2 id="fq" class="fq">${esc(f.q)}</h2>
     ${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : `<div style="height:12px"></div>`}
     <div class="field"><textarea id="v" rows="6" maxlength="4000" aria-labelledby="fq" placeholder="Schreib einfach, wie es dir in den Sinn kommt.">${esc(st.a[f.id]||"")}</textarea></div>
     <details class="hilfe"><summary>Dir fällt gerade nichts ein?</summary>${f.hilfe.map(h => `<p>${esc(h)}</p>`).join("")}</details>
-    ${rueckZu ? "" : `<p class="rueck">Fertig? Dann spring wieder rüber in Yassis Präsentation. Tippe erst auf „Weiter“, wenn sie die nächste Frage stellt.</p>`}
     <div class="next"><button class="btn" id="weiter">${rueckZu ? "Fertig" : "Weiter"}</button></div>
-    <p class="note">Du kannst jederzeit zurück und deine Antwort ergänzen.</p>
   </div>`;
   $("v").oninput = e => { st.a[f.id] = e.target.value; save(); };
   $("weiter").onclick = () => weiterAb(f.id);
@@ -262,23 +254,18 @@ function worte(){
   app.innerHTML = kopf("worte") + `<div class="wrap q">
     <p class="part">Jetzt gestalten</p>
     <h2>Aus deinen Antworten wird dein Vision Board</h2>
-    <p class="hint">Beide Seiten öffnen sich in einem neuen Tab. Dein Workbook bleibt hier offen.</p>
-    <ol class="weg">
-      <li><b>Öffne Canva</b> und leg ein leeres Dokument im Format A4 an.
-        <a class="btn ghost" href="${CANVA}" target="_blank" rel="noopener">Canva öffnen</a></li>
-      <li><b>Mach aus jeder Antwort zwei oder drei Suchwörter</b> und trenn sie mit einem Komma. Aus „Ich möchte mir wieder Zeit zum Lesen nehmen“ wird zum Beispiel: Bücher, Lesen, Me-Time.</li>
-      <li><b>Tipp auf ein Suchwort.</b> Dann öffnet sich Pinterest direkt mit den passenden Bildern. Ein Bild, das dir gefällt, holst du dir auf dein Board in Canva.
-        <a class="btn ghost" href="${PINTEREST}" target="_blank" rel="noopener">Pinterest ohne Suchwort öffnen</a></li>
-    </ol>
-    <p class="konto">Für Canva und Pinterest brauchst du jeweils ein kostenloses Konto. Wenn du noch keins hast, leg es dir kurz an.</p>
+    <div class="zwei">
+      <a class="btn ghost" href="${CANVA}" target="_blank" rel="noopener">Canva öffnen</a>
+      <a class="btn ghost" href="${PINTEREST}" target="_blank" rel="noopener">Pinterest öffnen</a>
+    </div>
+    <p class="hint">Schreib zu jeder Antwort zwei, drei Suchwörter und tippe sie an.</p>
     ${BOARD.map(f => `<div class="karte field">
       <h3>${esc(f.titel)}</h3>
       ${val(st.a[f.id]) ? `<p class="antwort">${esc(val(st.a[f.id]))}</p>` : `<p class="offen">Hier ist noch Platz für deine Antwort.</p>`}
       <div class="in"><input id="w-${f.id}" type="text" maxlength="200" autocomplete="off" aria-label="Suchwörter zu ${esc(f.titel)}" placeholder="z. B. ${esc(f.bsp)}" value="${esc(st.w[f.id]||"")}"></div>
       <div class="worte" id="l-${f.id}">${wortLinks(st.w[f.id])}</div>
     </div>`).join("")}
-    <p class="rueck">Du musst nicht zu allem ein Bild finden. Fang mit dem Thema an, das dich gerade am meisten anspricht. Wenn Yassi weitermacht, komm hierher zurück und tippe auf „Weiter“.</p>
-    <div class="next"><button class="btn" id="weiter">Weiter zu deinem kleinen Schritt</button></div>
+    <div class="next"><button class="btn" id="weiter">Weiter</button></div>
   </div>`;
   BOARD.forEach(f => { $("w-"+f.id).oninput = e => { st.w[f.id] = e.target.value; save(); $("l-"+f.id).innerHTML = wortLinks(e.target.value); }; });
   $("weiter").onclick = () => weiterAb("worte");
@@ -402,89 +389,58 @@ async function bauePdf(){
 }
 
 /* ================= Geschenk: Vision Call ================= */
+const FELDER = [
+  { id:"name", l:"Dein Vorname", type:"text", ph:"Dein Vorname", auto:"given-name", max:120, ok:v => !!v, err:"Magst du mir noch deinen Vornamen verraten?" },
+  { id:"email", l:"Deine E-Mail-Adresse", type:"email", ph:"name@beispiel.de", auto:"email", max:160, ok:v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), err:"Diese E-Mail-Adresse sieht noch nicht ganz richtig aus." },
+  { id:"whatsapp", l:"Deine WhatsApp-Nummer", frei:true, type:"tel", ph:"+49 …", auto:"tel", max:40, ok:v => !v || v.replace(/\D/g,"").length >= 7, err:"Diese Nummer sieht noch nicht vollständig aus. Du kannst das Feld auch leer lassen." }
+];
 function geschenk(){
   const k = st.k;
   app.innerHTML = kopf("geschenk") + `<div class="wrap q">
     <div class="geschenk dark">
       <p class="tag">Mein Geschenk für dich🤍</p>
       <h2>Dein persönlicher Vision Call</h2>
-      <p>Ein Bild auf deinem Board ist der Anfang. In deinem Vision Call nehmen wir uns ${CALL.minuten} Minuten Zeit für ein Thema, das dir wichtig ist, und schauen gemeinsam, wie du es 2027 Schritt für Schritt in dein Leben holst.</p>
-      <p>${st.papier ? "Schreib mir dafür kurz, worum es dir geht." : "Schick mir dafür deine Antworten."} So kann ich mich auf dich vorbereiten und wir fangen direkt bei dir an.</p>
+      <p>${CALL.minuten} Minuten nur für dich und ein Thema von deinem Board. ${st.papier ? "Schreib mir kurz, worum es dir geht" : "Schick mir deine Antworten"} und such dir danach direkt deinen Termin aus.</p>
     </div>
     <div class="feld"><span class="lbl" id="l1">Welches Thema möchtest du mit mir anschauen?</span>
       <div class="opts" role="group" aria-labelledby="l1">${THEMEN.map(t => `<button class="opt" data-t="${esc(t)}" aria-pressed="${k.thema===t}">${esc(t)}</button>`).join("")}</div></div>
     ${st.papier ? `<div class="feld field"><label class="lbl" for="notiz">Was hast du dir zu diesem Thema notiert?</label>
-      <p class="hint" style="margin:0 0 8px">Ein paar Sätze oder Stichpunkte von deinem Zettel reichen.</p>
       <textarea id="notiz" rows="5" maxlength="4000">${esc(k.notiz||"")}</textarea></div>` : ""}
-    <div class="feld field"><label class="lbl" for="hindert">Was hält dich davon gerade noch ab? <small>(freiwillig)</small></label>
-      <textarea id="hindert" rows="4" maxlength="2000" style="min-height:110px">${esc(k.hindert||"")}</textarea></div>
     <div class="feld"><span class="lbl" id="l2">Wie wichtig ist es dir, dass sich hier 2027 wirklich etwas verändert?</span>
       <div class="skala" role="group" aria-labelledby="l2">${Array.from({length:10},(_,i) => `<button class="opt" data-n="${i+1}" aria-pressed="${k.wichtig===i+1}">${i+1}</button>`).join("")}</div>
       <p class="legende"><span>1 = noch nicht so</span><span>10 = sehr</span></p></div>
-    <div class="next"><button class="btn" id="weiter">Weiter</button>
-      <button class="skip" id="nur">Ich möchte nur einen Termin buchen, ohne ${st.papier ? "etwas" : "meine Antworten"} zu schicken</button>
-      ${st.papier ? `<button class="skip" id="doch">Ich möchte doch alle Antworten hier eintragen</button>` : ""}</div>
+    ${FELDER.map(f => `<div class="feld field" id="f-${f.id}"><label class="lbl" for="k-${f.id}">${f.l}${f.frei ? ` <small>(freiwillig)</small>` : ""}</label>
+      <div class="in"><input id="k-${f.id}" type="${f.type}" autocomplete="${f.auto}" maxlength="${f.max}" placeholder="${f.ph}" value="${esc(st.k[f.id]||"")}" aria-describedby="e-${f.id}"></div><p class="err" id="e-${f.id}">${f.err}</p></div>`).join("")}
+    <div class="next"><button class="btn" id="senden">Abschicken und Termin aussuchen</button></div>
+    <div id="meldung" role="alert"></div>
+    <p class="note">Ich lese deine ${st.papier ? "Angaben" : "Antworten"} persönlich und gebe sie nicht weiter. <a href="${DATENSCHUTZ}" target="_blank" rel="noopener" style="color:inherit">Datenschutz</a></p>
   </div>`;
   const waehle = (sel, b) => app.querySelectorAll(sel).forEach(x => x.setAttribute("aria-pressed", x === b));
   app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { k.thema = b.dataset.t; save(); waehle("[data-t]", b); });
   app.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { k.wichtig = Number(b.dataset.n); save(); waehle("[data-n]", b); });
-  $("hindert").oninput = e => { k.hindert = e.target.value; save(); };
-  if (st.papier){
-    $("notiz").oninput = e => { k.notiz = e.target.value; save(); };
-    $("doch").onclick = () => { st.papier = false; geheZu(SCHRITTE[0]); };
-  }
-  $("weiter").onclick = () => geheZu("kontakt");
-  $("nur").onclick = () => { st.gesendet = false; geheZu("termin"); };
+  if (st.papier) $("notiz").oninput = e => { k.notiz = e.target.value; save(); };
+  FELDER.forEach(f => { $("k-"+f.id).oninput = e => { st.k[f.id] = e.target.value; save(); $("f-"+f.id).classList.remove("bad"); }; });
+  $("senden").onclick = senden;
   zurueck("geschenk");
   if (st.papier) $("back").onclick = () => geheZu("start");
-}
-
-const FELDER = [
-  { id:"name", l:"Dein Vorname", type:"text", ph:"Dein Vorname", auto:"given-name", max:120, ok:v => !!v, err:"Magst du mir noch deinen Vornamen verraten?" },
-  { id:"email", l:"Deine E-Mail-Adresse", type:"email", ph:"name@beispiel.de", auto:"email", max:160, ok:v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), err:"Diese E-Mail-Adresse sieht noch nicht ganz richtig aus." },
-  { id:"whatsapp", l:"Deine WhatsApp-Nummer", frei:true, type:"tel", ph:"+49 …", auto:"tel", max:40, ok:v => !v || v.replace(/\D/g,"").length >= 7, err:"Diese Nummer sieht noch nicht vollständig aus. Du kannst das Feld auch leer lassen." }
-];
-function kontakt(){
-  app.innerHTML = kopf("kontakt") + `<div class="wrap q">
-    <p class="part">Fast geschafft</p>
-    <h2>${st.papier ? "Schick mir deine Angaben" : "Schick mir deine Antworten"}</h2>
-    <p class="hint">Ich bekomme alles, was du ${st.papier ? "hier" : "in dieses Workbook"} geschrieben hast, und lese es persönlich. Danach suchst du dir direkt deinen Termin aus.</p>
-    ${FELDER.map(f => `<div class="feld field" id="f-${f.id}"><label class="lbl" for="k-${f.id}">${f.l}${f.frei ? ` <small>(freiwillig)</small>` : ""}</label>
-      <div class="in"><input id="k-${f.id}" type="${f.type}" autocomplete="${f.auto}" maxlength="${f.max}" placeholder="${f.ph}" value="${esc(st.k[f.id]||"")}" aria-describedby="e-${f.id}"></div><p class="err" id="e-${f.id}">${f.err}</p></div>`).join("")}
-    <div class="check-wrap" id="cw">
-      <label class="check"><input type="checkbox" id="ok"><span>${esc(EINWILLIGUNG).replace("{link}", `<a href="${DATENSCHUTZ}" target="_blank" rel="noopener">Datenschutzerklärung</a>`)}</span></label>
-      <p class="check-err">Bitte bestätige kurz dein Einverständnis.</p>
-    </div>
-    <div class="next"><button class="btn" id="senden">${st.papier ? "Abschicken" : "Antworten schicken"} und Termin aussuchen</button></div>
-    <div id="meldung" role="alert"></div>
-    <p class="note">Deine Angaben werden nicht weitergegeben oder verkauft.</p>
-  </div>`;
-  FELDER.forEach(f => { $("k-"+f.id).oninput = e => { st.k[f.id] = e.target.value; save(); $("f-"+f.id).classList.remove("bad"); }; });
-  $("ok").onchange = () => $("cw").classList.remove("bad");
-  $("senden").onclick = senden;
-  zurueck("kontakt");
 }
 
 async function senden(){
   let erstes = null;
   FELDER.forEach(f => { const gut = f.ok(val($("k-"+f.id).value)); st.k[f.id] = $("k-"+f.id).value; $("f-"+f.id).classList.toggle("bad", !gut); if (!gut && !erstes) erstes = $("k-"+f.id); });
   save();
-  $("cw").classList.toggle("bad", !$("ok").checked);
   if (erstes) return erstes.focus();
-  if (!$("ok").checked) return;
   const btn = $("senden"); btn.disabled = true; btn.textContent = "Einen Moment …";
   const k = st.k, antworten = [
     { part:"Vision Call", question:"Welches Thema möchtest du mit mir anschauen?", answer:k.thema },
     ...(st.papier ? [{ part:"Vision Call", question:"Was hast du dir zu diesem Thema notiert? (Sie hat auf Papier mitgeschrieben)", answer:val(k.notiz) }] : []),
-    { part:"Vision Call", question:"Was hält dich davon gerade noch ab?", answer:val(k.hindert) },
     { part:"Vision Call", question:"Wie wichtig ist es dir, dass sich hier 2027 wirklich etwas verändert?", answer:k.wichtig ? `${k.wichtig} von 10` : "" },
     ...ALLE.flatMap(f => [{ part:f.part, question:`${f.titel}: ${f.q}`, answer:val(st.a[f.id]) }]
       .concat(f.board && woerter(st.w[f.id]).length ? [{ part:f.part, question:`${f.titel}: Suchwörter`, answer:woerter(st.w[f.id]).join(", ") }] : []))
   ].filter(x => !st.papier || x.answer).map((x, i) => ({ n:i+1, ...x, answer:x.answer || "(noch offen)" }));
   const payload = {
     coach: COACH, assessment: QUELLE.id, assessment_title: QUELLE.title,
-    lead: { name:val(k.name), email:val(k.email), whatsapp:val(k.whatsapp),
-      consent:"ja", consent_text:EINWILLIGUNG.replace("{link}", "Datenschutzerklärung"), consent_at:new Date().toISOString() },
+    lead: { name:val(k.name), email:val(k.email), whatsapp:val(k.whatsapp) },
     pattern: "visionboard", pattern_label: k.thema || "",
     picks: { thema:k.thema || "", wichtig:k.wichtig || null, papier: !!st.papier }, scores: {}, answers: antworten,
     meta: { ref: document.referrer || "", ua: navigator.userAgent, page: location.href }
@@ -510,7 +466,7 @@ function termin(){
   app.innerHTML = `
   <div class="res-hero dark"><div class="wrap">
     <p class="wordmark">Mindspiration</p>
-    <h1>${st.gesendet ? `Danke${name ? ", " + esc(name) : ""}. ${st.papier ? "Deine Nachricht ist" : "Deine Antworten sind"} bei mir🤍` : "Dein Vision Call mit mir🤍"}</h1>
+    <h1>Danke${name ? ", " + esc(name) : ""}. ${st.papier ? "Deine Nachricht ist" : "Deine Antworten sind"} bei mir🤍</h1>
     <p class="tag">Jetzt fehlt nur noch dein Termin.</p>
     <p>In ${CALL.minuten} Minuten schauen wir uns ein Thema aus deinem Vision Board an und finden deine nächsten Schritte. Wenn du magst, erzähle ich dir am Ende auch, wie ich dich in meiner <span class="nw">1:1-Begleitung</span> weiter unterstützen kann. Der Call ist kostenlos und unverbindlich.</p>
   </div></div>
@@ -530,6 +486,8 @@ function termin(){
 /* Neu geöffnet: immer mit dem Startbildschirm beginnen. Nach dem reinen Neuladen bleibt sie, wo sie war. */
 const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
 if (!nav || (nav.type !== "reload" && nav.type !== "back_forward")) st.step = "start";
+/* Kurzweg für alle, die auf Papier mitgeschrieben haben: eigener Link /workbook/?papier, den Yassi am Ende zeigt */
+if (new URLSearchParams(location.search).has("papier")){ st.papier = true; if (!["geschenk","termin"].includes(st.step)) st.step = "geschenk"; save(); }
 render();
 </script>
 </body>

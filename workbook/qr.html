@@ -20,13 +20,16 @@ button{font:inherit; font-size:14px; min-height:44px; padding:0 18px; border-rad
 </head>
 <body>
 <p class="m">Mindspiration</p>
-<h1>Hier geht es zu deinem Workbook</h1>
+<h1 id="h">Hier geht es zu deinem Workbook</h1>
 <canvas id="c" width="1000" height="1000" role="img" aria-label="QR-Code zum Workbook"></canvas>
 <p id="u"></p>
 <div class="k"><button id="kopie">Link kopieren</button><button id="bild">QR-Code als Bild speichern</button></div>
 <script src="/workbook/qrcode.js"></script>
 <script>
-const url = location.origin + "/workbook/", q = qrcode(0, "M"); q.addData(url); q.make();
+/* qr.html?papier zeigt den Link für alle, die auf Papier mitgeschrieben haben */
+const papier = new URLSearchParams(location.search).has("papier");
+if (papier) document.getElementById("h").textContent = "Du hast auf Papier geschrieben? Hier geht es weiter";
+const url = location.origin + "/workbook/" + (papier ? "?papier" : ""), q = qrcode(0, "M"); q.addData(url); q.make();
 const n = q.getModuleCount(), cv = document.getElementById("c"), x = cv.getContext("2d"), g = Math.floor(1000/(n+8)), o = Math.floor((1000-g*n)/2);
 x.fillStyle = "#fff"; x.fillRect(0,0,1000,1000); x.fillStyle = "#1f3540";
 for (let r=0;r<n;r++) for (let s=0;s<n;s++) if (q.isDark(r,s)) x.fillRect(o+s*g, o+r*g, g, g);
