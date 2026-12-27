@@ -17,7 +17,9 @@ exports.handler = async (event) => {
   if (!lead.name || !String(lead.name).trim()) return json(400, { error: "Name is required" });
   const hasEmail = lead.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(lead.email).trim());
   const hasPhone = lead.whatsapp && String(lead.whatsapp).replace(/\D/g, "").length >= 7;
-  if (!hasEmail && !hasPhone) return json(400, { error: "Email or WhatsApp is required" });
+  // Vision Board Workbook: nur der Vorname ist Pflicht (Yassi ordnet über die Webinar-Anmeldung zu)
+  const nurName = p.assessment === "visionboard-workbook";
+  if (!hasEmail && !hasPhone && !nurName) return json(400, { error: "Email or WhatsApp is required" });
   if ("consent" in lead && !lead.consent) return json(400, { error: "Consent is required" });
 
   const created_at = new Date().toISOString();
@@ -46,6 +48,15 @@ exports.handler = async (event) => {
 
   try {
     const store = getStore("leads");   // default consistency: "strong" breaks classic functions (see manual)
+    // 27.12.2026: Das Vision Board Workbook schickt nach jeder Frage den aktuellen Stand. Mit "update" (der Kennung
+    // aus der ersten Antwort) wird derselbe Eintrag überschrieben statt ein neuer angelegt. Nur wenn die Quelle
+    // übereinstimmt, sonst entsteht ein neuer Eintrag.
+    const alt = /^[0-9]{17}-[0-9a-f]{8}$/.test(String(p.update || "")) ? await store.get(String(p.update), { type: "json" }).catch(() => null) : null;
+    if (alt && alt.assessment_id === row.assessment_id && (alt.email || null) === (row.email || null)) {
+      row.id = alt.id; row.created_at = alt.created_at; row.updated_at = created_at;
+      await store.setJSON(alt.id, row);
+      return json(200, { ok: true, id: alt.id, updated: true });
+    }
     await store.setJSON(id, row);
   } catch (e) { return json(502, { error: "Could not save the lead", detail: String(e.message || e) }); }
   return json(200, { ok: true, id });

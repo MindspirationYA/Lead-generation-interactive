@@ -44,6 +44,13 @@ button,input,textarea{font:inherit; color:inherit}
 .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--rule)}
 .dark .btn.ghost{color:var(--night-ink); border-color:var(--night-rule)}
 .intro .btn{max-width:340px; margin:0 auto}
+.anmeldung{width:100%; max-width:340px; margin:0 auto 22px}
+.anmeldung .feld{margin:0 0 14px}
+.anmeldung .lbl{color:var(--night-ink); font-size:14px}
+.anmeldung .in{background:rgba(255,255,255,.96)}
+.anmeldung .in input{color:#2f2a20}
+.anmeldung .err{color:#f6c9b8}
+.anmeldung .mitlesen{font-size:13px; line-height:1.5; color:var(--night-muted); text-align:center; margin:14px 0 0}
 
 .top{position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:var(--bg); padding:14px 0 10px}
 body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--bg)}
@@ -213,11 +220,59 @@ const val = v => String(v || "").trim();
 const vorname = () => val(st.k.name).split(/\s+/)[0] || "";
 const SCHRITTE = [...FRAGEN.map(f => f.id), "worte", "schritt", "zusammenfassung", "geschenk"];
 let rueckZu = null;   // gesetzt, wenn sie aus der Zusammenfassung heraus eine Antwort ändert
-const geheZu = s => { st.step = s; save(); render(); };
+const geheZu = s => { st.step = s; save(); render(); if (s !== "termin") still(); };
 const weiterAb = s => { if (rueckZu){ const r = rueckZu; rueckZu = null; return geheZu(r); } geheZu(SCHRITTE[SCHRITTE.indexOf(s)+1]); };
+
+const FELDER = [
+  { id:"name", l:"Dein Vorname", type:"text", ph:"Dein Vorname", auto:"given-name", max:120, ok:v => !!v, err:"Magst du mir noch deinen Vornamen verraten?" },
+  { id:"email", l:"Deine E-Mail-Adresse", type:"email", ph:"name@beispiel.de", auto:"email", max:160, ok:v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), err:"Diese E-Mail-Adresse sieht noch nicht ganz richtig aus." },
+  { id:"whatsapp", l:"Deine WhatsApp-Nummer für persönliche Nachrichten von mir", frei:true, type:"tel", ph:"+49 …", auto:"tel", max:40, ok:v => !v || v.replace(/\D/g,"").length >= 7, err:"Diese Nummer sieht noch nicht vollständig aus. Du kannst das Feld auch leer lassen." }
+];
+const feldHtml = f => `<div class="feld field" id="f-${f.id}"><label class="lbl" for="k-${f.id}">${f.l}${f.frei ? ` <small>(freiwillig)</small>` : ""}</label>
+      <div class="in"><input id="k-${f.id}" type="${f.type}" autocomplete="${f.auto}" maxlength="${f.max}" placeholder="${f.ph}" value="${esc(st.k[f.id]||"")}" aria-describedby="e-${f.id}"></div><p class="err" id="e-${f.id}">${f.err}</p></div>`;
+const feldAn = f => { $("k-"+f.id).oninput = e => { st.k[f.id] = e.target.value; save(); $("f-"+f.id).classList.remove("bad"); }; };
+/* prüft die Felder, markiert Fehler und gibt das erste falsche Feld zurück */
+const pruefe = felder => { let erstes = null; felder.forEach(f => { const gut = f.ok(val($("k-"+f.id).value)); st.k[f.id] = $("k-"+f.id).value; $("f-"+f.id).classList.toggle("bad", !gut); if (!gut && !erstes) erstes = $("k-"+f.id); }); save(); return erstes; };
+const kontaktDa = () => FELDER[0].ok(val(st.k.name)) && FELDER[1].ok(val(st.k.email));
+
+/* ===== Übermittlung: ein Eintrag pro Frau. Der erste Aufruf legt ihn an, jeder weitere aktualisiert ihn (st.sid). ===== */
+function paket(fertig){
+  const k = st.k, antworten = [
+    { part:"Vision Call", question:"Welches Thema möchtest du mit mir anschauen?", answer:k.thema },
+    ...(st.papier ? [{ part:"Vision Call", question:"Was hast du dir zu diesem Thema notiert? (Sie hat auf Papier mitgeschrieben)", answer:val(k.notiz) }] : []),
+    { part:"Vision Call", question:"Wie wichtig ist es dir, dass sich hier 2027 wirklich etwas verändert?", answer:k.wichtig ? `${k.wichtig} von 10` : "" },
+    ...ALLE.flatMap(f => [{ part:f.part, question:`${f.titel}: ${f.q}`, answer:val(st.a[f.id]) }]
+      .concat(f.board && woerter(st.w[f.id]).length ? [{ part:f.part, question:`${f.titel}: Suchwörter`, answer:woerter(st.w[f.id]).join(", ") }] : []))
+  ].filter(x => !st.papier || x.answer).map((x, i) => ({ n:i+1, ...x, answer:x.answer || "(noch offen)" }));
+  return {
+    coach: COACH, assessment: QUELLE.id, assessment_title: QUELLE.title, ...(st.sid ? { update: st.sid } : {}),
+    lead: { name:val(k.name), email:val(k.email), whatsapp:FELDER[2].ok(val(k.whatsapp)) ? val(k.whatsapp) : "" },
+    pattern: "visionboard", pattern_label: k.thema || "",
+    picks: { thema:k.thema || "", wichtig:k.wichtig || null, papier: !!st.papier, abgeschickt: !!(fertig || st.gesendet) }, scores: {}, answers: antworten,
+    meta: { ref: document.referrer || "", ua: navigator.userAgent, page: location.href }
+  };
+}
+let laeuft = Promise.resolve(), zuletzt = "";
+function schicke(fertig){   // nacheinander, damit die Kennung des Eintrags vor dem nächsten Aufruf da ist
+  return laeuft = laeuft.then(async () => {
+    const p = paket(fertig), neuAnlegen = !p.update, body = JSON.stringify(p);
+    if (!fertig && body === zuletzt) return true;
+    try {
+      const r = await fetch("/.netlify/functions/submit", { method:"POST", headers:{ "Content-Type":"application/json" }, body, keepalive: body.length < 60000 });
+      if (!r.ok) return false;
+      const d = await r.json().catch(() => ({}));
+      if (!neuAnlegen && !d.updated && !fertig) st.ohneAuto = true;   // Server kann noch nicht aktualisieren: nicht bei jedem Schritt einen neuen Eintrag anlegen
+      if (d.id) st.sid = d.id;
+      zuletzt = JSON.stringify(paket(fertig)); save(); return true;
+    } catch(e){ return false; }
+  });
+}
+const still = () => { if (kontaktDa() && !st.ohneAuto && !st.papier) schicke(false); };   // im Hintergrund, ohne dass sie warten muss
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") still(); });
 
 function render(){
   window.scrollTo(0,0);
+  if (!st.papier && st.step !== "start" && !kontaktDa()) st.step = "start";   // ohne Namen und E-Mail geht es nicht los
   const s = st.step, f = FRAGEN.find(x => x.id === s);
   if (f) return frage(f);
   ({ worte, schritt: () => frage(SCHRITT), zusammenfassung, geschenk, termin }[s] || start)();
@@ -230,15 +285,21 @@ function start(){
     <p class="wordmark">Mindspiration</p>
     <h1>Dein Vision Board Workbook für 2027</h1>
     <p class="lede">Deine fünf Fragen für dein Vision Board, Schritt für Schritt🤍</p>
+    <div class="anmeldung">
+      ${FELDER.slice(0,2).map(feldHtml).join("")}
+      <p class="mitlesen">Deine Antworten kommen direkt bei mir an🤍</p>
+    </div>
     <button class="btn" id="los">${angefangen ? "Da weitermachen, wo du warst" : "Los geht's"}</button>
     ${angefangen ? `<button class="btn ghost" id="neu">Von vorn beginnen</button>` : ""}
     <div class="tipps">
       ${speichernGeht ? "" : `<p><b>Dein Browser kann gerade nichts speichern, zum Beispiel weil du im privaten Modus bist. Öffne den Link am besten in einem normalen Fenster, damit nichts verloren geht.</b></p>`}
     </div>
   </div></div>`;
-  $("los").onclick = () => geheZu((st.papier = false) || angefangen && st.letzter && st.letzter !== "start" && st.letzter !== "termin" ? st.letzter : SCHRITTE[0]);
+  FELDER.slice(0,2).forEach(feldAn);
+  $("los").onclick = () => { const falsch = pruefe(FELDER.slice(0,2)); if (falsch) return falsch.focus();
+    st.papier = false; geheZu(angefangen && st.letzter && st.letzter !== "start" && st.letzter !== "termin" ? st.letzter : SCHRITTE[0]); };
   const n = $("neu");
-  if (n) n.onclick = () => { if (n.dataset.sicher !== "1"){ n.dataset.sicher = "1"; n.textContent = "Wirklich alles löschen? Nochmal tippen"; return; } st = leer(); geheZu(SCHRITTE[0]); };
+  if (n) n.onclick = () => { if (n.dataset.sicher !== "1"){ n.dataset.sicher = "1"; n.textContent = "Wirklich alles löschen? Nochmal tippen"; return; } st = leer(); zuletzt = ""; save(); render(); };
 }
 
 function kopf(s, zaehler){
@@ -382,7 +443,9 @@ async function bauePdf(){
   c.fillStyle = "#2f4652"; c.fillRect(0,0,W,330); c.textAlign = "center";
   c.fillStyle = "#f3e3bb"; c.font = `italic 500 46px ${FA}`; c.fillText("Mindspiration", W/2, 125);
   c.fillStyle = "#b8975a"; c.fillRect(W/2-35, 152, 70, 2);
-  c.fillStyle = "#fbf7ec"; c.font = `700 72px ${FS}`; c.fillText("Mein Vision Board 2027", W/2, 245); c.textAlign = "left";
+  c.fillStyle = "#fbf7ec"; c.font = `700 72px ${FS}`; c.fillText("Mein Vision Board 2027", W/2, 245);
+  if (vorname()){ c.fillStyle = "#f3e3bb"; c.font = `italic 500 40px ${FA}`; c.fillText(vorname(), W/2, 305); }
+  c.textAlign = "left";
   y = 385;
   const TI = `700 38px ${FS}`, FR = `400 23px ${FT}`, AN = `400 26px ${FT}`, SW = `600 23px ${FT}`, B = W - 2*M;
   ALLE.forEach(f => {
@@ -434,11 +497,6 @@ async function bauePdf(){
 }
 
 /* ================= Geschenk: Vision Call ================= */
-const FELDER = [
-  { id:"name", l:"Dein Vorname", type:"text", ph:"Dein Vorname", auto:"given-name", max:120, ok:v => !!v, err:"Magst du mir noch deinen Vornamen verraten?" },
-  { id:"email", l:"Deine E-Mail-Adresse", type:"email", ph:"name@beispiel.de", auto:"email", max:160, ok:v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), err:"Diese E-Mail-Adresse sieht noch nicht ganz richtig aus." },
-  { id:"whatsapp", l:"Deine WhatsApp-Nummer", frei:true, type:"tel", ph:"+49 …", auto:"tel", max:40, ok:v => !v || v.replace(/\D/g,"").length >= 7, err:"Diese Nummer sieht noch nicht vollständig aus. Du kannst das Feld auch leer lassen." }
-];
 function geschenk(){
   const k = st.k;
   app.innerHTML = kopf("geschenk") + `<div class="wrap q">
@@ -455,9 +513,8 @@ function geschenk(){
     <div class="feld"><span class="lbl" id="l2">Wie wichtig ist es dir, dass sich hier 2027 wirklich etwas verändert?</span>
       <div class="skala" role="group" aria-labelledby="l2">${Array.from({length:10},(_,i) => `<button class="opt" data-n="${i+1}" aria-pressed="${k.wichtig===i+1}">${i+1}</button>`).join("")}</div>
       <p class="legende"><span>1 = noch nicht so</span><span>10 = sehr</span></p></div>
-    ${FELDER.map(f => `<div class="feld field" id="f-${f.id}"><label class="lbl" for="k-${f.id}">${f.l}${f.frei ? ` <small>(freiwillig)</small>` : ""}</label>
-      <div class="in"><input id="k-${f.id}" type="${f.type}" autocomplete="${f.auto}" maxlength="${f.max}" placeholder="${f.ph}" value="${esc(st.k[f.id]||"")}" aria-describedby="e-${f.id}"></div><p class="err" id="e-${f.id}">${f.err}</p></div>`).join("")}
-    <div class="next"><button class="btn" id="senden">Abschicken und Termin aussuchen</button></div>
+    ${(st.papier ? FELDER : FELDER.slice(2)).map(feldHtml).join("")}
+    <div class="next"><button class="btn" id="senden">${st.papier ? "Abschicken und Termin aussuchen" : "Weiter zu deinem Termin"}</button></div>
     <div id="meldung" role="alert"></div>
     ${st.papier ? "" : `<div class="mitnehmen"><p>Hier findest du deine Antworten zum Mitnehmen</p>
       <button class="btn ghost" id="pdf" disabled>PDF wird vorbereitet …</button><p class="status" id="status" role="status"></p></div>`}
@@ -466,7 +523,7 @@ function geschenk(){
   app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { k.thema = b.dataset.t; save(); waehle("[data-t]", b); });
   app.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { k.wichtig = Number(b.dataset.n); save(); waehle("[data-n]", b); });
   if (st.papier) $("notiz").oninput = e => { k.notiz = e.target.value; save(); };
-  FELDER.forEach(f => { $("k-"+f.id).oninput = e => { st.k[f.id] = e.target.value; save(); $("f-"+f.id).classList.remove("bad"); }; });
+  (st.papier ? FELDER : FELDER.slice(2)).forEach(feldAn);
   $("senden").onclick = senden;
   if ($("pdf")) pdfKnopf($("pdf"), $("status"));
   zurueck("geschenk");
@@ -474,36 +531,21 @@ function geschenk(){
 }
 
 async function senden(){
-  let erstes = null;
-  FELDER.forEach(f => { const gut = f.ok(val($("k-"+f.id).value)); st.k[f.id] = $("k-"+f.id).value; $("f-"+f.id).classList.toggle("bad", !gut); if (!gut && !erstes) erstes = $("k-"+f.id); });
-  save();
-  if (erstes) return erstes.focus();
-  const btn = $("senden"); btn.disabled = true; btn.textContent = "Einen Moment …";
-  const k = st.k, antworten = [
-    { part:"Vision Call", question:"Welches Thema möchtest du mit mir anschauen?", answer:k.thema },
-    ...(st.papier ? [{ part:"Vision Call", question:"Was hast du dir zu diesem Thema notiert? (Sie hat auf Papier mitgeschrieben)", answer:val(k.notiz) }] : []),
-    { part:"Vision Call", question:"Wie wichtig ist es dir, dass sich hier 2027 wirklich etwas verändert?", answer:k.wichtig ? `${k.wichtig} von 10` : "" },
-    ...ALLE.flatMap(f => [{ part:f.part, question:`${f.titel}: ${f.q}`, answer:val(st.a[f.id]) }]
-      .concat(f.board && woerter(st.w[f.id]).length ? [{ part:f.part, question:`${f.titel}: Suchwörter`, answer:woerter(st.w[f.id]).join(", ") }] : []))
-  ].filter(x => !st.papier || x.answer).map((x, i) => ({ n:i+1, ...x, answer:x.answer || "(noch offen)" }));
-  const payload = {
-    coach: COACH, assessment: QUELLE.id, assessment_title: QUELLE.title,
-    lead: { name:val(k.name), email:val(k.email), whatsapp:val(k.whatsapp) },
-    pattern: "visionboard", pattern_label: k.thema || "",
-    picks: { thema:k.thema || "", wichtig:k.wichtig || null, papier: !!st.papier }, scores: {}, answers: antworten,
-    meta: { ref: document.referrer || "", ua: navigator.userAgent, page: location.href }
-  };
+  const falsch = pruefe(st.papier ? FELDER : FELDER.slice(2));
+  if (falsch) return falsch.focus();
+  const btn = $("senden"), text = btn.textContent; btn.disabled = true; btn.textContent = "Einen Moment …";
   let gespeichert = false;
   for (let versuch = 0; versuch < 3 && !gespeichert; versuch++){
-    try { const r = await fetch("/.netlify/functions/submit", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(payload) }); gespeichert = r.ok; } catch(e){}
+    gespeichert = await schicke(true);
     if (!gespeichert) await new Promise(r => setTimeout(r, 900));
   }
-  if (!gespeichert){
+  if (!gespeichert && st.papier){   // auf dem Papier-Weg ist das Abschicken das Einzige, was bei Yassi ankommt
     btn.disabled = false; btn.textContent = "Noch einmal schicken";
-    $("meldung").innerHTML = `<p class="fehler">Das hat gerade leider nicht geklappt. Prüf kurz deine Internetverbindung und versuch es noch einmal. Deine Antworten sind weiter auf deinem Gerät gespeichert.</p>`;
+    $("meldung").innerHTML = `<p class="fehler">Das hat gerade leider nicht geklappt. Prüf kurz deine Internetverbindung und versuch es noch einmal.</p>`;
     return;
   }
-  st.gesendet = true; geheZu("termin");
+  st.gesendet = gespeichert; geheZu("termin");   // sonst geht es in jedem Fall weiter zum Termin
+
 }
 
 function termin(){
@@ -514,7 +556,7 @@ function termin(){
   app.innerHTML = `
   <div class="res-hero dark"><div class="wrap">
     <p class="wordmark">Mindspiration</p>
-    <h1>Danke${name ? ", " + esc(name) : ""}. ${st.papier ? "Deine Nachricht ist" : "Deine Antworten sind"} bei mir🤍</h1>
+    <h1>${st.gesendet ? `Danke${name ? ", " + esc(name) : ""}. ${st.papier ? "Deine Nachricht ist" : "Deine Antworten sind"} bei mir🤍` : `Danke${name ? ", " + esc(name) : ""}🤍`}</h1>
     <p class="tag">So geht es jetzt weiter</p>
     <p>In deinem Vision Call schauen wir uns dein Thema an und besprechen gemeinsam deine nächsten Schritte, damit du dir deine Wünsche auch wirklich in dein Leben holen kannst. Ich nehme dich dabei an die Hand.</p>
     <p>Der Call ist kostenlos und unverbindlich. Such dir hier einfach einen Termin aus.</p>
