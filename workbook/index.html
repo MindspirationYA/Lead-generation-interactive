@@ -358,7 +358,7 @@ function worte(){
       <div class="worte" id="l-${f.id}">${wortLinks(st.w[f.id], f.id)}</div>
       <form class="dazu" data-dazu="${f.id}"><div class="in"><input id="w-${f.id}" type="text" maxlength="60" autocomplete="off" aria-label="Eigenes Suchwort zu ${esc(f.titel)}" placeholder="Eigenes Suchwort" enterkeyhint="done"></div><button class="btn ghost" type="submit">Hinzufügen</button></form>
     </div>`).join("")}
-    <div class="next"><p class="weiterhin">Dein Board darf in Ruhe weiterwachsen.</p><button class="btn" id="weiter">Weiter zu meinem Geschenk</button></div>
+    <div class="next"><p class="weiterhin">Dein Board darf in Ruhe weiterwachsen.</p><button class="btn" id="weiter">Weiter</button></div>
   </div>`;
   const zeige = id => { save(); $("l-"+id).innerHTML = wortLinks(st.w[id], id); };
   app.querySelectorAll("[data-dazu]").forEach(fo => fo.onsubmit = e => {
