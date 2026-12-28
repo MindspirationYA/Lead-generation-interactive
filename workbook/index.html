@@ -61,6 +61,7 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .q{padding-top:26px; padding-bottom:40px}
 .q .part{font-size:13px; color:var(--gold); margin:0 0 10px; font-weight:500}
 .q h2{font-family:var(--serif); font-weight:700; font-size:clamp(27px,7.2vw,34px); line-height:1.14; margin:0 0 10px; text-wrap:balance}
+.next .weiterhin{font-size:14px; line-height:1.45; color:var(--muted); text-align:center; margin:0 0 10px}
 .q .hint{color:var(--muted); font-size:15px; margin:0 0 22px}
 .opts{display:grid; gap:10px}
 .opt{display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:15px 18px; font-size:16px; line-height:1.45; cursor:pointer; transition:border-color .15s, background .15s}
@@ -357,7 +358,7 @@ function worte(){
       <div class="worte" id="l-${f.id}">${wortLinks(st.w[f.id], f.id)}</div>
       <form class="dazu" data-dazu="${f.id}"><div class="in"><input id="w-${f.id}" type="text" maxlength="60" autocomplete="off" aria-label="Eigenes Suchwort zu ${esc(f.titel)}" placeholder="Eigenes Suchwort" enterkeyhint="done"></div><button class="btn ghost" type="submit">Hinzufügen</button></form>
     </div>`).join("")}
-    <div class="next"><button class="btn" id="weiter">Weiter</button></div>
+    <div class="next"><p class="weiterhin">Dein Board darf in Ruhe weiterwachsen.</p><button class="btn" id="weiter">Weiter zu meinem Geschenk</button></div>
   </div>`;
   const zeige = id => { save(); $("l-"+id).innerHTML = wortLinks(st.w[id], id); };
   app.querySelectorAll("[data-dazu]").forEach(fo => fo.onsubmit = e => {
@@ -383,7 +384,7 @@ function zusammenfassung(){
       <h2>Mein Vision Board 2027</h2>
       <ul>${BOARD.map(f => `<li>${esc(f.titel)}</li>`).join("")}<li>Mein Schritt im Januar</li></ul>
     </div>
-    <div class="next"><button class="btn" id="weiter">Weiter zu deinem Geschenk</button></div>
+    <div class="next"><button class="btn" id="weiter">Weiter zu meinem Geschenk</button></div>
   </div>`;
   $("weiter").onclick = () => geheZu("geschenk");
   zurueck("zusammenfassung");
