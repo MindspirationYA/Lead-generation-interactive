@@ -5,7 +5,86 @@
 // 02.12.2026: Hinweise Webinar + Community. Die nächtliche Übertragung (auf Yassis Mac) schreibt in den
 // Speicher "status" (Schlüssel "liste"), wer über den Kalender neu zum Webinar / in die Community kam.
 // Wegweiser-Call: Yassi markiert das im Admin selbst, gespeichert im Speicher "wegweiser".
+// 30.12.2026: Endgültig löschen (Aktion "loeschen") und Liste importieren. Yassi lädt im Admin eine CSV aus systeme.io hoch (z. B. alle Webinar-Anmeldungen).
+// Jede Zeile wird ein Lead mit der Quelle "webinar-anmeldung". Die Kennung entsteht aus Anmeldedatum + E-Mail,
+// derselbe Kontakt wird beim erneuten Hochladen also überschrieben und nicht doppelt angelegt.
 const { getStore, connectLambda } = require("@netlify/blobs");
+const crypto = require("crypto");
+// 31.12.2026: Calendly verbinden (Aktion "calendly-verbinden"). Yassi gibt ihren Calendly-Zugangsschlüssel einmal im
+// Admin ein. Damit meldet diese Funktion bei Calendly an, dass Buchungen an /.netlify/functions/calendly gehen,
+// und holt die Buchungen der letzten 30 Tage nach. Der Zugangsschlüssel wird NICHT gespeichert. Gespeichert wird
+// nur der neu erzeugte Schlüssel, mit dem Calendly seine Meldungen unterschreibt (Speicher "calendly").
+const CAL = "https://api.calendly.com";
+async function cal(token, pfad, opt){
+  const r = await fetch(pfad.startsWith("http") ? pfad : CAL + pfad, Object.assign({}, opt, { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } }));
+  const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, j };
+}
+async function calendlyVerbinden(token, event, COACH_SLUG){
+  const me = await cal(token, "/users/me");
+  if (me.status === 401) return json(400, { error: "Dieser Zugangsschlüssel wird von Calendly nicht angenommen. Kopier ihn bitte noch einmal vollständig." });
+  if (!me.ok || !me.j.resource) return json(502, { error: `Calendly antwortet gerade nicht wie erwartet (${me.status}).` });
+  const user = me.j.resource.uri, org = me.j.resource.current_organization;
+  const h = event.headers || {};
+  const basis = String(process.env.URL || `https://${h.host || h.Host || ""}`).replace(/\/$/, "");
+  const url = `${basis}/.netlify/functions/calendly`;
+  const q = `organization=${encodeURIComponent(org)}&user=${encodeURIComponent(user)}&scope=user&count=100`;
+  // Eine Adresse kann bei Calendly nur einmal angemeldet sein: eine frühere Anmeldung zuerst entfernen
+  const alt = await cal(token, `/webhook_subscriptions?${q}`);
+  if (alt.status === 403) return json(400, { error: "Calendly erlaubt diesem Konto keine automatischen Meldungen. Es wurde nichts verändert." });
+  for (const s of ((alt.j && alt.j.collection) || [])) if (s.callback_url === url) await cal(token, s.uri, { method: "DELETE" });
+  const signing_key = crypto.randomBytes(32).toString("hex");
+  const neu = await cal(token, "/webhook_subscriptions", { method: "POST", body: JSON.stringify({ url, events: ["invitee.created", "invitee.canceled"], organization: org, user, scope: "user", signing_key }) });
+  if (!neu.ok) return json(neu.status === 403 ? 400 : 502, { error: neu.status === 403 ? "Calendly erlaubt diesem Konto keine automatischen Meldungen. Es wurde nichts verändert." : `Calendly hat die Verbindung nicht angenommen (${neu.status}${neu.j && neu.j.message ? ": " + neu.j.message : ""}).` });
+  const calendly = { name: String(me.j.resource.name || "").slice(0, 120), verbunden_at: new Date().toISOString() };
+  await getStore("calendly").setJSON("config", Object.assign({ signing_key, subscription: (neu.j.resource && neu.j.resource.uri) || null, url }, calendly));
+
+  // Schon gebuchte Calls nachholen: die letzten 30 Tage und alles Kommende, höchstens 40 Termine und 6 Sekunden
+  const start = Date.now(), termine = getStore("termine"); let nachgeholt = 0, offen = false;
+  try {
+    for (const status of ["active", "canceled"]) {
+      if (Date.now() - start > 6000) { offen = true; break; }
+      const evs = await cal(token, `/scheduled_events?user=${encodeURIComponent(user)}&status=${status}&sort=start_time:desc&count=${status === "active" ? 30 : 10}&min_start_time=${encodeURIComponent(new Date(Date.now() - 30 * 864e5).toISOString())}`);
+      const liste = (evs.j && evs.j.collection) || [];
+      for (let i = 0; i < liste.length; i += 8) {
+        if (Date.now() - start > 6000) { offen = true; break; }
+        await Promise.all(liste.slice(i, i + 8).map(async ev => {
+          const inv = await cal(token, `${ev.uri}/invitees?count=100`);
+          for (const d of ((inv.j && inv.j.collection) || [])) {
+            const id = String(d.uri || "").split("/").pop().replace(/[^0-9A-Za-z-]/g, "").slice(0, 80);
+            const email = String(d.email || "").trim().toLowerCase().slice(0, 160);
+            if (!id || !email) continue;
+            await termine.setJSON(id, { id, email, name: String(d.name || "").trim().slice(0, 120), call: String(ev.name || "Call").trim().slice(0, 120),
+              start: ev.start_time || null, status: d.status === "canceled" || ev.status === "canceled" ? "storniert" : "aktiv",
+              gebucht_at: d.created_at || new Date().toISOString(), quelle: String((d.tracking && d.tracking.utm_source) || "").slice(0, 80) });
+            nachgeholt++;
+          }
+        }));
+      }
+    }
+  } catch (e) { offen = true; }
+  return json(200, { ok: true, calendly, nachgeholt, offen });
+}
+const IMPORT_MAX = 100;   // Zeilen pro Anfrage; die Seite schickt größere Listen in mehreren Paketen
+function importRow(r, COACH_SLUG, jetzt){
+  const email = String((r && r.email) || "").trim().toLowerCase().slice(0, 160);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  const d = new Date(String((r && r.datum) || ""));
+  const ok = !isNaN(d) && d.getTime() > Date.UTC(2015, 0, 1) && d.getTime() <= Date.now() + 864e5;
+  const created_at = ok ? d.toISOString() : jetzt;
+  const herkunft = String((r && r.herkunft) || "").trim().slice(0, 120) || "Webinar";
+  const tel = String((r && r.telefon) || "").trim().slice(0, 40);
+  return {
+    id: `${created_at.replace(/[-:.TZ]/g, "")}-${crypto.createHash("sha256").update(email).digest("hex").slice(0, 8)}`,
+    created_at, coach_id: COACH_SLUG || "coach",
+    assessment_id: "webinar-anmeldung", assessment_title: herkunft,
+    name: String((r && r.name) || "").trim().slice(0, 120) || email,
+    whatsapp: tel.replace(/\D/g, "").length >= 7 ? tel : null,
+    email, instagram: null, pattern: "", pattern_label: "", scores: {}, picks: {}, lowest: null, overall: null, branch: null,
+    lead_extra: Object.assign({ herkunft, importiert_at: jetzt }, ok ? {} : { datum_unbekannt: "ja" }),
+    answers: [], actions: [], meta: { import: "systeme.io" }
+  };
+}
 const json = (status, body) => ({ statusCode: status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify(body) });
 
 exports.handler = async (event) => {
@@ -37,14 +116,44 @@ exports.handler = async (event) => {
       else await call.delete(id);
       return json(200, { ok: true, id, action });
     }
+    if (action === "calendly-verbinden") {
+      const token = String(p.token || "").trim();
+      if (token.length < 20 || token.length > 4000 || /\s/.test(token)) return json(400, { error: "Das sieht nicht nach einem Calendly-Zugangsschlüssel aus." });
+      return await calendlyVerbinden(token, event, COACH_SLUG);
+    }
     const store = getStore("leads");   // default consistency: "strong" breaks classic functions (see manual)
+    // 30.12.2026: Endgültig löschen (z. B. Testeinträge). Anders als beim Ausblenden ist der Eintrag danach weg
+    // und lässt sich nicht zurückholen. Die Markierungen "ausgeblendet" und "wegweiser" werden mit entfernt.
+    if (action === "loeschen") {
+      const id = String(p.id || "");
+      if (!/^[0-9A-Za-z-]{6,80}$/.test(id)) return json(400, { error: "Unbekannter Eintrag" });
+      await store.delete(id);
+      await Promise.all([hidden.delete(id).catch(() => {}), call.delete(id).catch(() => {})]);
+      return json(200, { ok: true, id, action });
+    }
+    if (action === "import") {
+      if (!Array.isArray(p.rows) || !p.rows.length) return json(400, { error: "Die Liste ist leer." });
+      if (p.rows.length > IMPORT_MAX) return json(400, { error: `Höchstens ${IMPORT_MAX} Zeilen pro Paket.` });
+      const jetzt = new Date().toISOString();
+      const byId = new Map();
+      p.rows.forEach(r => { const row = importRow(r, COACH_SLUG, jetzt); if (row) byId.set(row.id, row); });
+      const rows = [...byId.values()];
+      await Promise.all(rows.map(row => store.setJSON(row.id, row)));
+      return json(200, { ok: true, leads: rows, ausgelassen: p.rows.length - rows.length });
+    }
     const { blobs } = await store.list();
     const keys = blobs.map(b => b.key).sort().reverse().slice(0, 2000);   // newest first (keys start with the timestamp)
     const leads = (await Promise.all(keys.map(k => store.get(k, { type: "json" }).catch(() => null)))).filter(Boolean);
     const versteckt = (await hidden.list()).blobs.map(b => b.key);
     const st = (await getStore("status").get("liste", { type: "json" }).catch(() => null)) || {};
     const calls = (await call.list().catch(() => ({ blobs: [] }))).blobs.map(b => b.key);
+    // Buchungen aus Calendly (31.12.2026) und ob die Verbindung steht. Der geheime Schlüssel geht nie an die Seite.
+    const ts = getStore("termine");
+    const tKeys = (await ts.list().catch(() => ({ blobs: [] }))).blobs.map(b => b.key).slice(0, 1000);
+    const termine = (await Promise.all(tKeys.map(k => ts.get(k, { type: "json" }).catch(() => null)))).filter(Boolean);
+    const cc = await getStore("calendly").get("config", { type: "json" }).catch(() => null);
+    const calendly = cc && cc.signing_key ? { name: cc.name || "", verbunden_at: cc.verbunden_at || null } : null;
     return json(200, { coach: { slug: COACH_SLUG || "coach", name: COACH_NAME || COACH_SLUG || "Leads" }, leads, hidden: versteckt,
-      webinar: st.webinar || {}, community: st.community || {}, statusStand: st.stand || null, calls });
+      webinar: st.webinar || {}, community: st.community || {}, statusStand: st.stand || null, calls, termine, calendly });
   } catch (e) { return json(502, { error: "Could not read the leads store", detail: String(e.message || e) }); }
 };

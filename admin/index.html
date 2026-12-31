@@ -46,10 +46,12 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .stat b{font-family:var(--serif); font-size:34px; font-weight:600; line-height:1; display:block}
 .stat span{font-size:13px; color:var(--muted)}
 .controls{display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:14px}
-@media (min-width:600px){ .controls{grid-template-columns:1.4fr 1fr 1fr auto} }
+.controls .knoepfe{display:flex; flex-wrap:wrap; gap:8px}
+.such{display:grid; grid-template-columns:2fr 1fr; gap:8px}
+@media (max-width:600px){ .such{grid-template-columns:1fr} }
 .controls input,.controls select{width:100%; background:var(--surface); border:1px solid var(--rule); border-radius:12px; padding:11px 14px; outline:none; min-height:46px}
 .controls input:focus,.controls select:focus{border-color:var(--gold)}
-.list{display:grid; gap:8px; padding-bottom:40px}
+.list{display:grid; gap:8px; padding-bottom:24px}
 .lead{display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:14px 16px; cursor:pointer}
 .lead:hover{border-color:var(--gold)}
 .lead .top{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
@@ -115,6 +117,7 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .versteckt-zeile{display:flex; justify-content:flex-end; margin:-4px 0 12px}
 .linkbtn{background:none; border:0; padding:4px 0; color:var(--muted); font-size:14px; text-decoration:underline; text-underline-offset:3px; cursor:pointer}
 .linkbtn:hover{color:var(--ink)}
+.btn.weg{color:var(--rust); border-color:var(--rust)}
 .aus-hinweis{background:var(--sand); border-radius:12px; padding:10px 14px; font-size:14px; margin:0 0 12px}
 </style>
 </head>
@@ -127,12 +130,13 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 const ICA = window.ICA || {}; const AS = ICA.assessments || {};
 /* readable names for score keys and extra fields */
 const dimLabel = k => { for (const a of Object.values(AS)) if (a.dimensions && a.dimensions[k]) return a.dimensions[k].label; return k; };
-const EXTRA = { teilnahme_at:"Teilnahme am", consent:"Einwilligung", consent_text:"Einwilligungstext", consent_at:"Eingewilligt am", kontakt:"Kontakt erlaubt", kontakt_text:"Einwilligungstext", kontakt_at:"Kontakt erlaubt am", zugang_at:"Angemeldet am" };
+const EXTRA = { herkunft:"Herkunft", importiert_at:"Importiert am", datum_unbekannt:"Anmeldedatum unbekannt", teilnahme_at:"Teilnahme am", consent:"Einwilligung", consent_text:"Einwilligungstext", consent_at:"Eingewilligt am", kontakt:"Kontakt erlaubt", kontakt_text:"Einwilligungstext", kontakt_at:"Kontakt erlaubt am", zugang_at:"Angemeldet am" };
 const isCal = l => l.assessment_id === "adventskalender";
 const isLos = l => l.assessment_id === "verlosung";
 const isAnf = l => l.assessment_id === "anfrage-1zu1";   // Anfrage 1:1-Begleitung (07.12.2026)
 const isVis = l => l.assessment_id === "visionboard-workbook";   // Workbook zum Vision-Board-Webinar (28.12.2026)
-const isQuiz = l => !isCal(l) && !isLos(l) && !isAnf(l) && !isVis(l);
+const isAnm = l => l.assessment_id === "webinar-anmeldung";   // Webinar-Anmeldung, aus systeme.io importiert (30.12.2026)
+const isQuiz = l => !isCal(l) && !isLos(l) && !isAnf(l) && !isVis(l) && !isAnm(l);
 const anfQual = l => l.pattern === "qualifiziert";
 const anfInv = l => (l.picks && l.picks.investition) || "";
 const anfStufe = l => (l.picks && typeof l.picks.investition_stufe === "number") ? l.picks.investition_stufe : -1;
@@ -180,11 +184,12 @@ function renderLos(){
   const nb = document.getElementById("losNeu");
   if (nb) nb.onclick = () => { if (nb.dataset.sicher !== "1"){ nb.dataset.sicher = "1"; nb.textContent = "Wirklich neu ziehen? Nochmal tippen"; return; } try { localStorage.removeItem(LOS_KEY()); } catch(e){} renderLos(); };
 }
+/* 31.12.2026: steht nicht mehr in der Übersicht, „Kontakt erlaubt“ zeigt die Detailansicht */
 const kontaktChip = l => (l.lead_extra && l.lead_extra.kontakt === "ja") ? `<span class="chip gold">Kontakt erlaubt</span>` : `<span class="chip">Kein Kontakt</span>`;
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const SESSION = "ica-admin-session";
-let session = null, data = { coach:null, leads:[], hidden:[], webinar:{}, community:{}, calls:[] }, view = { q:"", assessment:"", pattern:"", aus:false, status:"", inv:"", sort:"neu" };
+let session = null, data = { coach:null, leads:[], hidden:[], webinar:{}, community:{}, calls:[], termine:[], calendly:null }, view = { q:"", assessment:"", pattern:"", aus:false, status:"", inv:"", sort:"neu" };
 /* Webinar + Community (02.12.2026): Die nächtliche Übertragung schreibt, wer über den Kalender NEU zum
    Webinar (systeme.io-Tag „Anmeldung Webinar (2026)“) oder in die Community kam, mit Datum.
    Wegweiser-Call: markiert Yassi selbst (Speicher "wegweiser"), gilt für alle Einträge derselben Frau. */
@@ -205,7 +210,29 @@ async function setzeCall(l, an){
   openLead(l.id); renderApp(); document.getElementById("sheet").classList.add("on");
   toast(an ? "Als Wegweiser-Call markiert" : "Markierung entfernt");
 }
-const QUELLE = { adventskalender:"Adventskalender", verlosung:"Gewinnspiel", "anfrage-1zu1":"1:1-Anfrage", "visionboard-workbook":"Vision Board" };
+/* Webinar-Bubbles in der Liste (31.12.2026): zeigen für jede Frau, wie weit sie gekommen ist, egal welcher
+   ihrer Einträge gerade zu sehen ist. Angemeldet = importierte Anmeldung oder Markierung aus dem Kalender.
+   Teilgenommen = sie hat im Webinar das Workbook geöffnet. Workbook ausgefüllt = sie hat es abgeschickt.
+   Thema und Wichtigkeit stehen nicht mehr in der Liste, nur noch beim Antippen. */
+const webStatus = g => [
+  g.some(x => isAnm(x) || isWeb(x)) ? `<span class="chip web">Webinar angemeldet</span>` : "",
+  g.some(isVis) ? `<span class="chip web">Webinar teilgenommen</span>` : "",
+  g.some(x => isVis(x) && x.picks && x.picks.abgeschickt) ? `<span class="chip gold">Workbook ausgefüllt</span>` : ""].join("");
+/* ---------- Calls aus Calendly (31.12.2026) ----------
+   Calendly meldet jede Buchung und jede Absage. Zugeordnet wird über die E-Mail-Adresse der Frau.
+   Wer bucht, ohne hier als Lead zu stehen, erscheint in der Liste nicht. */
+const termineVon = l => l.email ? (data.termine || []).filter(t => t.email === mailKey(l)).sort((a,b) => String(b.start).localeCompare(String(a.start))) : [];
+const hatTermin = l => termineVon(l).some(t => t.status !== "storniert");
+const terminTag = iso => iso ? new Date(iso).toLocaleString("de-DE", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", timeZone:"Europe/Berlin" }) + " Uhr" : "";
+const terminChips = l => termineVon(l).filter(t => t.status !== "storniert").slice(0, 2).map(t => `<span class="chip call">${esc(t.call)} am ${esc(tagKurz(t.start))}</span>`).join("");
+/* Bubbles eines einzelnen Eintrags: Ergebnis und Quelle. In der Liste steht jede Frau nur einmal,
+   ihre Einträge aus verschiedenen Quellen stehen als Bubbles nebeneinander. */
+const eintragChips = l => `${isCal(l) ? "" : isLos(l) ? `<span class="chip gold">Verlosung</span>` : isAnf(l) ? `<span class="chip ${anfQual(l) ? "gold" : "nq"}">${anfQual(l) ? "Qualifiziert" : "Nicht qualifiziert"}</span>${anfInv(l) ? `<span class="chip">${esc(anfInv(l))}</span>` : ""}` : (isAnm(l) || isVis(l)) ? "" : `<span class="chip gold">${esc(l.pattern_label||l.pattern)}</span>`}
+        ${isAnm(l) || isVis(l) ? "" : `<span class="chip">${esc(quelleName(l))}</span>`}
+        ${typeof l.overall === "number" ? `<span>Gesamt ${l.overall}</span>` : ""}
+        ${l.lowest ? `<span>Mehr Aufmerksamkeit: ${esc(dimLabel(l.lowest))}</span>` : ""}
+        ${l.lead_extra && l.lead_extra.revenue ? `<span>${esc(l.lead_extra.revenue)}</span>` : ""}`;
+const QUELLE = { adventskalender:"Adventskalender", verlosung:"Gewinnspiel", "anfrage-1zu1":"1:1-Anfrage", "visionboard-workbook":"Vision Board", "webinar-anmeldung":"Webinar-Anmeldung" };
 const quelleName = l => QUELLE[l.assessment_id] || l.assessment_title || l.assessment_id;
 /* ---------- Ausblenden (30.11.2026) ----------
    Ausgeblendete Einträge zählen nicht mit, kommen nicht in den Export und nicht in die Verlosung.
@@ -224,6 +251,23 @@ async function setzeAus(l, aus){
   document.getElementById("sheet").classList.remove("on");
   if (!data.leads.some(isHidden)) view.aus = false;
   renderApp(); toast(aus ? "Ausgeblendet" : "Wieder eingeblendet");
+}
+/* ---------- Endgültig löschen (30.12.2026) ----------
+   Für Testeinträge. Entfernt genau diesen einen Eintrag vom Server, andere Einträge derselben Frau bleiben.
+   Netlify liefert einen gelöschten Eintrag noch bis zu einer Minute aus: so lange merkt sich der Browser,
+   dass er weg ist, damit er nach „Aktualisieren“ nicht kurz wieder auftaucht. */
+const lokalWeg = new Map();
+const ohneGeloeschte = r => { r.leads = (r.leads || []).filter(l => { const t = lokalWeg.get(l.id); return !(t && Date.now() - t < 120000); }); return r; };
+async function loesche(l){
+  const r = await api({ pin: session.pin, action: "loeschen", id: l.id });
+  if (!r.ok) return toast(r.error, 3500);
+  lokalWeg.set(l.id, Date.now());
+  data.leads = data.leads.filter(x => x.id !== l.id);
+  data.hidden = (data.hidden || []).filter(x => x !== l.id);
+  data.calls = (data.calls || []).filter(x => x !== l.id);
+  document.getElementById("sheet").classList.remove("on");
+  if (!data.leads.some(isHidden)) view.aus = false;
+  renderApp(); toast("Endgültig gelöscht");
 }
 try { session = JSON.parse(sessionStorage.getItem(SESSION) || "null"); } catch(e){}
 const seenKey = () => `ica-admin-seen-${(session && session.coach) || "site"}`;
@@ -264,7 +308,7 @@ const sortiert = arr => view.assessment === "anfrage-1zu1" && view.sort === "inv
 const filtered = () => sortiert(data.leads.filter(l => !isHidden(l) && passt(l)));
 const ausgeblendetGefiltert = () => data.leads.filter(l => isHidden(l) && passt(l));
 const passt = l => (
-  (!view.assessment || (view.assessment === "webinar" ? isWeb(l) : view.assessment === "community" ? !!comSeit(l) : view.assessment === "call" ? hatCall(l) : l.assessment_id === view.assessment)) &&
+  (!view.assessment || (view.assessment === "webinar" ? (isWeb(l) || isAnm(l)) : view.assessment === "community" ? !!comSeit(l) : view.assessment === "call" ? (hatCall(l) || hatTermin(l)) : l.assessment_id === view.assessment)) &&
   (!view.pattern || l.pattern_label === view.pattern) &&
   (view.assessment !== "anfrage-1zu1" || ((!view.status || l.pattern === view.status) && (!view.inv || anfInv(l) === view.inv))) &&
   (!view.q || [l.name,l.whatsapp,l.email,l.instagram,l.pattern_label].join(" ").toLowerCase().includes(view.q.toLowerCase())));
@@ -275,14 +319,13 @@ function renderApp(){
   const sichtbar = data.leads.filter(l => !isHidden(l));
   const anzahlAus = data.leads.length - sichtbar.length;
   const newCount = einmal(sichtbar.filter(l => l.created_at > seen));
-  const quellen = [...new Map(data.leads.map(l => [l.assessment_id, quelleName(l)])).entries()];
-  const patterns = [...new Set(data.leads.filter(isQuiz).map(l => l.pattern_label).filter(Boolean))].sort();
-  if (view.pattern && !patterns.includes(view.pattern)) view.pattern = "";
-  const knoepfe = [["", "Alle"], ...quellen, ["webinar", "Webinar"], ["community", "Community"], ["call", "Wegweiser-Call"]];
+  const quellen = [...new Map(data.leads.filter(l => !isAnm(l)).map(l => [l.assessment_id, quelleName(l)])).entries()];   // Webinar-Anmeldungen stehen unter „Webinar“
+  view.pattern = "";   // 31.12.2026: Die Auswahl „Alle Quiz-Ergebnisse“ steht nicht mehr in der Übersicht
+  const knoepfe = [["", "Alle Frauen"], ...quellen, ["webinar", "Webinar"], ["community", "Community"], ["call", "Calls"]];
   const stand = data.statusStand ? new Date(data.statusStand).toLocaleString("de-DE", { day:"numeric", month:"long", hour:"2-digit", minute:"2-digit", timeZone:"Europe/Berlin" }) + " Uhr" : "";
   app.innerHTML = `
   <div class="bar"><div class="wrap">
-    <div><h1>${esc(data.coach.name)}</h1><small>Check-in, Adventskalender, 1:1-Anfragen und Vision Board</small></div>
+    <div><h1>${esc(data.coach.name)}</h1><small>Check-in, Adventskalender, 1:1-Anfragen, Vision Board und Webinar</small></div>
     <div style="display:flex;gap:8px"><button class="btn ghost sm" id="refresh">Aktualisieren</button><button class="btn ghost sm" id="out">Abmelden</button></div>
   </div></div>
   <div class="wrap">
@@ -292,41 +335,46 @@ function renderApp(){
       <div class="stat"><b>${newCount}</b><span>Neu seit letztem Besuch</span></div>
     </div>
     <div class="controls">
-      <input id="q" placeholder="Name, Nummer oder E-Mail suchen" value="${esc(view.q)}">
-      <div class="filter" role="group" aria-label="Woher die Frauen kommen">${knoepfe.map(([id, name]) => `<button type="button" data-quelle="${esc(id)}" class="${view.assessment === id ? "on" : ""}" aria-pressed="${view.assessment === id}">${esc(name)}</button>`).join("")}</div>
-      ${view.assessment === "webinar" || view.assessment === "community" ? `<p class="filter-note">Frauen, die über den Kalender neu ${view.assessment === "webinar" ? "zum Webinar angemeldet" : "in die Community gekommen"} sind. Wer vorher schon dabei war, steht hier nicht. Wird jede Nacht um 0:05 Uhr deutscher Zeit aktualisiert${stand ? ", zuletzt am " + esc(stand) : ""}.</p>` : ""}
+      <div class="such">
+        <input id="q" placeholder="Name oder E-Mail suchen" aria-label="Name oder E-Mail suchen" value="${esc(view.q)}">
+        <select id="quelle" aria-label="Woher die Frauen kommen">${knoepfe.map(([id, name]) => `<option value="${esc(id)}" ${view.assessment === id ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>
+      </div>
+      ${view.assessment === "webinar" || view.assessment === "community" ? `<p class="filter-note">${view.assessment === "webinar" ? "Alle Webinar-Anmeldungen aus deinen importierten Listen und dazu die Frauen, die über den Kalender neu zum Webinar kamen. Die Markierung aus dem Kalender wird" : "Frauen, die über den Kalender neu in die Community gekommen sind. Wer vorher schon dabei war, steht hier nicht. Wird"} jede Nacht um 0:05 Uhr deutscher Zeit aktualisiert${stand ? ", zuletzt am " + esc(stand) : ""}.</p>` : ""}
       ${view.assessment === "anfrage-1zu1" ? (() => {
         const anf = data.leads.filter(isAnf), invs = [...new Map(anf.map(l => [anfInv(l), anfStufe(l)])).entries()].filter(([t]) => t).sort((a,b) => b[1]-a[1]).map(([t]) => t);
         return `<div class="filter" role="group" aria-label="Status">${[["","Alle Anfragen"],["qualifiziert","Qualifiziert"],["nicht-qualifiziert","Nicht qualifiziert"]].map(([id,n]) => `<button type="button" data-status="${id}" class="${view.status === id ? "on" : ""}" aria-pressed="${view.status === id}">${n}</button>`).join("")}</div>
         <div class="zwei"><select id="inv" aria-label="Investition"><option value="">Jede Investition</option>${invs.map(t => `<option ${view.inv === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
         <select id="sort" aria-label="Sortieren"><option value="neu" ${view.sort === "neu" ? "selected" : ""}>Neueste zuerst</option><option value="inv" ${view.sort === "inv" ? "selected" : ""}>Höchste Investition zuerst</option></select></div>`; })() : ""}
-      ${view.assessment === "call" ? `<p class="filter-note">Frauen, bei denen du „Wegweiser-Call gebucht“ angetippt hast.</p>` : ""}
-      ${patterns.length ? `<select id="fp"><option value="">Alle Quiz-Ergebnisse</option>${patterns.map(p => `<option ${view.pattern===p?"selected":""}>${esc(p)}</option>`).join("")}</select>` : ""}
-      <button class="btn ghost" id="csv">CSV exportieren</button>
+      ${view.assessment === "call" ? `<p class="filter-note">Frauen, die über Calendly einen Call gebucht haben, und alle, bei denen du „Wegweiser-Call gebucht“ angetippt hast.</p>` : ""}
+      <div class="knoepfe"><button class="btn ghost sm" id="csv">CSV exportieren</button><button class="btn ghost sm" id="imp">Liste importieren</button></div>
     </div>
     <div class="sys"><span>Für systeme.io exportieren:</span>${Object.entries(SYS_RANGES).map(([k,v]) => `<button class="btn ghost sm" data-sys="${k}">${v}</button>`).join("")}</div>
     <p class="sys-note">Alle Kontakte mit E-Mail-Adresse. Die Spalte „Kontakt erlaubt“ zeigt dir, wer zugestimmt hat. Deine Filter oben gelten auch hier.</p>
+    ${data.calendly ? "" : `<div class="sys"><span>Gebuchte Calls automatisch sehen:</span><button class="btn ghost sm" id="calBtn">Calendly verbinden</button></div>`}
     <div class="los" id="los" hidden></div>
     <p class="sys-note">Jede Frau zählt oben nur einmal, auch wenn sie sich doppelt eingetragen hat.</p>
     ${anzahlAus || view.aus ? `<div class="versteckt-zeile"><button class="linkbtn" id="ausZeigen">${view.aus ? "Zurück zu allen Leads" : `Ausgeblendete anzeigen (${anzahlAus})`}</button></div>` : ""}
     ${view.aus ? `<p class="aus-hinweis">Das sind deine ausgeblendeten Einträge. Sie zählen nicht mit und kommen nicht in den Export. Tipp einen an, um ihn wieder einzublenden.</p>` : ""}
     <div class="list" id="list"></div>
+    ${data.calendly ? `<p class="sys-note" style="text-align:center;padding-bottom:30px">Calendly ist verbunden. <button class="linkbtn" id="calBtn" style="font-size:12px">Neu verbinden</button></p>` : ""}
   </div>`;
   renderList(seen);
   renderLos();
   document.getElementById("q").oninput = e => { view.q = e.target.value; renderList(seen); };
-  document.querySelectorAll("[data-quelle]").forEach(b => b.onclick = () => { view.assessment = b.dataset.quelle; renderApp(); });
+  document.getElementById("quelle").onchange = e => { view.assessment = e.target.value; renderApp(); };   // 31.12.2026: Auswahl statt Knöpfe
   document.querySelectorAll("[data-status]").forEach(b => b.onclick = () => { view.status = b.dataset.status; renderApp(); });
   const inv = document.getElementById("inv"); if (inv) inv.onchange = e => { view.inv = e.target.value; renderList(seen); };
   const so = document.getElementById("sort"); if (so) so.onchange = e => { view.sort = e.target.value; renderList(seen); };
   const fp = document.getElementById("fp");
   if (fp) fp.onchange = e => { view.pattern = e.target.value; renderList(seen); };
   document.getElementById("csv").onclick = exportCsv;
+  document.getElementById("imp").onclick = openImport;
+  document.getElementById("calBtn").onclick = openCalendly;
   const az = document.getElementById("ausZeigen");
   if (az) az.onclick = () => { view.aus = !view.aus; renderApp(); };
   document.querySelectorAll("[data-sys]").forEach(b => b.onclick = () => exportSys(b.dataset.sys));
   document.getElementById("out").onclick = () => { sessionStorage.removeItem(SESSION); session = null; renderLogin(); };
-  document.getElementById("refresh").onclick = async () => { const r = await api(session); if (r.ok){ data = r; renderApp(); toast("Aktualisiert"); } else toast(r.error); };
+  document.getElementById("refresh").onclick = async () => { const r = await api(session); if (r.ok){ data = ohneGeloeschte(r); renderApp(); toast("Aktualisiert"); } else toast(r.error); };
   // mark everything as seen once the list has rendered
   if (data.leads.length) try { localStorage.setItem(seenKey(), data.leads[0].created_at); } catch(e){}
 }
@@ -335,22 +383,27 @@ function renderList(seen){
   const rows = view.aus ? ausgeblendetGefiltert() : filtered();
   const el = document.getElementById("list");
   if (!rows.length){ el.innerHTML = `<p class="empty">${view.aus ? "Keine ausgeblendeten Einträge für diesen Filter." : data.leads.length ? "Keine Leads für diesen Filter." : "Noch keine Leads. Teile den Link zum Check-in oder zum Adventskalender, dann erscheinen sie hier."}</p>`; return; }
-  el.innerHTML = rows.map(l => `
+  const nachMail = new Map();   // alle Einträge derselben Frau, für die Webinar-Bubbles
+  data.leads.forEach(x => { if (isHidden(x)) return; const k = mailKey(x); nachMail.has(k) ? nachMail.get(k).push(x) : nachMail.set(k, [x]); });
+  /* Eine Zeile pro Frau (31.12.2026): Einträge mit derselben E-Mail werden zusammengelegt. Oben steht ihr neuester
+     Eintrag, der zum Filter passt. Bei den ausgeblendeten bleibt jeder Eintrag einzeln, damit man ihn zurückholen kann. */
+  const zeilen = view.aus ? rows.map(l => [l]) : [...rows.reduce((m, l) => { const k = mailKey(l); m.has(k) ? m.get(k).push(l) : m.set(k, [l]); return m; }, new Map()).values()];
+  el.innerHTML = zeilen.map(([l]) => {
+    const alle = view.aus ? [l] : (nachMail.get(mailKey(l)) || [l]);
+    const jeQuelle = [...new Map([l, ...alle].map(x => [x.assessment_id, x])).values()];
+    return `
     <button class="lead" data-id="${l.id}">
       <div class="top"><b>${esc(l.name)}</b><time>${fmt(l.created_at)}</time></div>
       <div class="sub">
         ${view.aus ? `<span class="chip aus">Ausgeblendet</span>` : ""}
-        ${!view.aus && l.created_at > seen ? `<span class="chip new">Neu</span>` : ""}
-        ${isWeb(l) ? `<span class="chip web">Webinar</span>` : ""}
-        ${comSeit(l) ? `<span class="chip com">Community seit ${esc(tagKurz(comSeit(l)))}</span>` : ""}
+        ${!view.aus && alle.some(x => x.created_at > seen) ? `<span class="chip new">Neu</span>` : ""}
+        ${webStatus(alle)}
+        ${terminChips(l)}
+        ${alle.some(comSeit) ? `<span class="chip com">Community seit ${esc(tagKurz(comSeit(alle.find(comSeit))))}</span>` : ""}
         ${hatCall(l) ? `<span class="chip call">Wegweiser-Call</span>` : ""}
-        ${isCal(l) ? kontaktChip(l) : isLos(l) ? `<span class="chip gold">Verlosung</span>` : isAnf(l) ? `<span class="chip ${anfQual(l) ? "gold" : "nq"}">${anfQual(l) ? "Qualifiziert" : "Nicht qualifiziert"}</span>${anfInv(l) ? `<span class="chip">${esc(anfInv(l))}</span>` : ""}` : isVis(l) ? `${l.pattern_label ? `<span class="chip gold">${esc(l.pattern_label)}</span>` : ""}${l.picks && l.picks.wichtig ? `<span class="chip">Wichtigkeit ${esc(l.picks.wichtig)}/10</span>` : ""}${l.picks && l.picks.papier ? `<span class="chip">Auf Papier</span>` : ""}` : `<span class="chip gold">${esc(l.pattern_label||l.pattern)}</span>`}
-        <span class="chip">${esc(quelleName(l))}</span>
-        ${typeof l.overall === "number" ? `<span>Gesamt ${l.overall}</span>` : ""}
-        ${l.lowest ? `<span>Mehr Aufmerksamkeit: ${esc(dimLabel(l.lowest))}</span>` : ""}
-        ${l.lead_extra && l.lead_extra.revenue ? `<span>${esc(l.lead_extra.revenue)}</span>` : ""}
+        ${jeQuelle.map(eintragChips).join("")}
       </div>
-    </button>`).join("");
+    </button>`; }).join("");
   el.querySelectorAll(".lead").forEach(b => b.onclick = () => openLead(b.dataset.id));
 }
 
@@ -365,13 +418,13 @@ function openLead(id){
     return `<div class="ans"><p class="q"><em>${a.n}</em> ${esc(a.question)}</p><p class="a">${v}</p></div>`;
   }).join("");
   document.getElementById("panel").innerHTML = `
-    <div class="head"><div><h2>${esc(l.name)}</h2><p>${[l.pattern_label||(isVis(l) ? "" : l.pattern), quelleName(l), fmt(l.created_at), isWeb(l) ? "zum Webinar angemeldet" : "", comSeit(l) ? "in der Community seit " + tagKurz(comSeit(l)) : ""].filter(Boolean).map(esc).join(" \u00b7 ")}</p></div><button class="x" id="close" aria-label="Schließen">\u00d7</button></div>
+    <div class="head"><div><h2>${esc(l.name)}</h2><p>${[l.pattern_label||(isVis(l) ? "" : l.pattern), isAnm(l) ? (l.assessment_title || quelleName(l)) : quelleName(l), fmt(l.created_at), isWeb(l) ? "zum Webinar angemeldet" : "", comSeit(l) ? "in der Community seit " + tagKurz(comSeit(l)) : ""].filter(Boolean).map(esc).join(" \u00b7 ")}</p></div><button class="x" id="close" aria-label="Schließen">\u00d7</button></div>
     <section>
       <div class="kv">
         ${l.email ? `<span>E-Mail</span><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}
         ${l.whatsapp ? `<span>WhatsApp</span><a href="${wa(l.whatsapp)}" target="_blank" rel="noopener">${esc(l.whatsapp)}</a>` : ""}
         ${l.instagram ? `<span>Instagram</span><a href="https://instagram.com/${esc(l.instagram)}" target="_blank" rel="noopener">@${esc(l.instagram)}</a>` : ""}
-        ${Object.entries(l.lead_extra||{}).filter(([k,v]) => k !== "consent_text" && k !== "kontakt_text" && v !== "").map(([k,v]) => `<span>${esc(EXTRA[k] || k.replace(/_/g," "))}</span><span>${esc(/_at$/.test(k) ? fmt(v) : v)}</span>`).join("")}
+        ${Object.entries(l.lead_extra||{}).filter(([k,v]) => k !== "consent_text" && k !== "kontakt_text" && !(isAnm(l) && k === "herkunft") && v !== "").map(([k,v]) => `<span>${esc(EXTRA[k] || k.replace(/_/g," "))}</span><span>${esc(/_at$/.test(k) ? fmt(v) : v)}</span>`).join("")}
         ${l.branch ? `<span>Pfad</span><span>${esc(l.branch)}</span>` : ""}
         ${typeof l.overall === "number" ? `<span>Gesamt</span><span>${l.overall}/100</span>` : ""}
         ${l.meta && l.meta.ref ? `<span>Kam von</span><span>${esc(l.meta.ref)}</span>` : ""}
@@ -381,8 +434,9 @@ function openLead(id){
         ${l.email && isLos(l) ? `<a class="btn sm" href="${mailtoGewinn(l)}">Gewinn-Mail schreiben</a>` : ""}
         ${l.email && isAnf(l) ? `<a class="btn sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent("Deine Anfrage zur 1:1-Begleitung")}&body=${encodeURIComponent(`Hallo ${l.name},\n\ndanke für deine Anfrage zur 1:1-Begleitung.\n\nLiebe Grüße\nYassi`)}">E-Mail schreiben</a>` : ""}
         ${l.email && isVis(l) ? `<a class="btn sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent("Dein Vision Call")}&body=${encodeURIComponent(`Hallo ${l.name},\n\ndanke, dass du mir deine Antworten aus dem Vision Board Webinar geschickt hast.\n\nLiebe Grüße\nYassi`)}">E-Mail schreiben</a>` : ""}
+        ${l.email && isAnm(l) ? `<a class="btn sm" href="mailto:${esc(l.email)}">E-Mail schreiben</a>` : ""}
         ${l.email && isQuiz(l) ? (() => { const m = followUpMail(l); return `<a class="btn sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}">E-Mail schreiben</a><button class="btn ghost sm" id="copymail">Mail-Text kopieren</button>`; })() : ""}
-        ${l.whatsapp ? `<a class="btn ${l.email?"ghost ":""}sm" href="${wa(l.whatsapp)}?text=${encodeURIComponent(isAnf(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration. Danke für deine Anfrage zur 1:1-Begleitung🤍` : isVis(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration. Danke, dass du mir deine Antworten aus dem Vision Board Webinar geschickt hast🤍` : `Hallo ${l.name}, danke, dass du den Check-in gemacht hast. Dein Ergebnis war ${l.pattern_label||""}. Wie geht es dir damit?`)}" target="_blank" rel="noopener">WhatsApp schreiben</a>` : ""}
+        ${l.whatsapp ? `<a class="btn ${l.email?"ghost ":""}sm" href="${wa(l.whatsapp)}?text=${encodeURIComponent(isAnf(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration. Danke für deine Anfrage zur 1:1-Begleitung🤍` : isAnm(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration🤍` : isVis(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration. Danke, dass du mir deine Antworten aus dem Vision Board Webinar geschickt hast🤍` : `Hallo ${l.name}, danke, dass du den Check-in gemacht hast. Dein Ergebnis war ${l.pattern_label||""}. Wie geht es dir damit?`)}" target="_blank" rel="noopener">WhatsApp schreiben</a>` : ""}
         <button class="btn ghost sm" id="copylead">Zusammenfassung kopieren</button>
         ${l.email ? `<button class="btn ghost sm" id="syslead">Für systeme.io exportieren</button>` : ""}
       </div>
@@ -392,17 +446,27 @@ function openLead(id){
       <div class="acts">${isHidden(l)
         ? `<button class="btn sm" id="ausBtn">Wieder einblenden</button>`
         : `<button class="btn ghost sm" id="ausBtn">Ausblenden</button><span class="sys-note" style="margin:0;align-self:center">Zählt dann nicht mehr mit. Du kannst sie jederzeit wieder einblenden.</span>`}</div>
+      <div class="acts"><button class="btn ghost sm weg" id="wegBtn">Endgültig löschen</button><span class="sys-note" style="margin:0;align-self:center">Für Testeinträge. Der Eintrag ist danach weg und lässt sich nicht zurückholen.</span></div>
     </section>
+    ${termineVon(l).length ? `<section><h3>Calls aus Calendly</h3><div class="kv">${termineVon(l).map(t => `<span>${esc(t.call)}</span><span>${esc(terminTag(t.start))}${t.status === "storniert" ? " · abgesagt" : ""}</span>`).join("")}</div></section>` : ""}
+    ${(() => { const mehr = data.leads.filter(x => x.id !== l.id && mailKey(x) === mailKey(l) && isHidden(x) === isHidden(l));
+      return mehr.length ? `<section><h3>Weitere Einträge von ${esc(String(l.name || "").trim().split(/\s+/)[0] || "ihr")}</h3><div class="acts" style="margin-top:0">${mehr.map(x => `<button class="btn ghost sm" data-mehr="${x.id}">${esc(isAnm(x) ? "Webinar-Anmeldung" : isVis(x) ? "Workbook-Antworten" : quelleName(x))} · ${esc(tagKurz(x.created_at))}</button>`).join("")}</div></section>` : ""; })()}
     ${scores.length ? `<section><h3>Bereiche</h3>${scores.map(([k,v]) => `<div class="meter"><div class="row"><b>${esc(dimLabel(k))}</b><span>${v}/100</span></div><div class="track ${v<40?"low":""}"><i style="width:${Math.max(v,3)}%"></i></div></div>`).join("")}</section>` : ""}
     ${(l.actions||[]).length ? `<section><h3>Ihre drei Schritte für die Woche</h3><ol class="todo">${l.actions.map(a => `<li>${esc(a)}</li>`).join("")}</ol></section>` : ""}
     ${(l.answers||[]).length ? `<section><h3>Alle Antworten</h3>${answers}</section>` : ""}`;
   const sheet = document.getElementById("sheet"); sheet.classList.add("on");
   document.getElementById("close").onclick = () => sheet.classList.remove("on");
   sheet.onclick = e => { if (e.target === sheet) sheet.classList.remove("on"); };
+  document.querySelectorAll("[data-mehr]").forEach(b => b.onclick = () => openLead(b.dataset.mehr));
   const cb = document.getElementById("callBtn");
   if (cb) cb.onclick = () => { cb.disabled = true; setzeCall(l, !hatCall(l)).finally(() => { cb.disabled = false; }); };
   const ab = document.getElementById("ausBtn");
   if (ab) ab.onclick = () => { ab.disabled = true; setzeAus(l, !isHidden(l)).finally(() => { ab.disabled = false; }); };
+  const wb = document.getElementById("wegBtn");
+  if (wb) wb.onclick = () => {
+    if (wb.dataset.sicher !== "1"){ wb.dataset.sicher = "1"; wb.textContent = "Wirklich löschen? Nochmal tippen"; return; }
+    wb.disabled = true; loesche(l).finally(() => { wb.disabled = false; });
+  };
   const sl = document.getElementById("syslead");
   if (sl) sl.onclick = () => {
     const { rows } = sysRows([l]);
@@ -416,7 +480,7 @@ function openLead(id){
     try { await navigator.clipboard.writeText(`Betreff: ${m.subject}\n\n${m.body}`); toast("Mail-Text kopiert"); } catch(e){ toast("Kopieren ist hier nicht möglich"); }
   };
   document.getElementById("copylead").onclick = async () => {
-    const t = isVis(l) ? `${[l.name, l.email, l.whatsapp].filter(Boolean).join(" \u00b7 ")}\n${quelleName(l)}, ${fmt(l.created_at)}\n\n` + (l.answers||[]).map(a => `${a.question}\n${a.answer}`).join("\n\n") : `${l.name}${l.email?" \u00b7 "+l.email:""}${l.whatsapp?" \u00b7 "+l.whatsapp:""}${l.instagram?" \u00b7 @"+l.instagram:""}\n${l.assessment_title||l.assessment_id}: ${l.pattern_label||l.pattern}\n` +
+    const t = (isVis(l) || isAnm(l)) ? `${[l.name, l.email, l.whatsapp].filter(Boolean).join(" \u00b7 ")}\n${quelleName(l)}, ${fmt(l.created_at)}\n\n` + (l.answers||[]).map(a => `${a.question}\n${a.answer}`).join("\n\n") : `${l.name}${l.email?" \u00b7 "+l.email:""}${l.whatsapp?" \u00b7 "+l.whatsapp:""}${l.instagram?" \u00b7 @"+l.instagram:""}\n${l.assessment_title||l.assessment_id}: ${l.pattern_label||l.pattern}\n` +
       scores.map(([k,v]) => `${dimLabel(k)} ${v}/100`).join(", ") + `\nMehr Aufmerksamkeit: ${dimLabel(l.lowest||"")}\n${fmt(l.created_at)}`;
     try { await navigator.clipboard.writeText(t); toast("Kopiert"); } catch(e){ toast("Kopieren ist hier nicht möglich"); }
   };
@@ -448,6 +512,176 @@ function followUpMail(l){
   return { subject: fill((F.subjects || {})[l.pattern] || F.subject), body: blocks.map(fill).filter(t => t && t.trim()).join("\n\n") };
 }
 
+/* ---------- Liste importieren (30.12.2026) ----------
+   CSV aus systeme.io (oder Excel) mit den Webinar-Anmeldungen. Die Datei wird hier im Browser gelesen;
+   an den Server gehen nur Name, E-Mail, Telefon, Anmeldedatum und Herkunft. Spalten werden an ihren
+   Überschriften erkannt, die Reihenfolge ist egal. Wer mit derselben E-Mail schon als Webinar-Anmeldung
+   in der Liste steht, wird ausgelassen. */
+const IMP_PAKET = 50;
+function csvLesen(text){
+  text = String(text || "").replace(/^\ufeff/, "");
+  const kopf = text.split(/\r?\n/)[0] || "";
+  const trenner = [",", ";", "\t"].map(t => [t, kopf.split(t).length]).sort((a,b) => b[1] - a[1])[0][0];
+  const zeilen = []; let zeile = [], feld = "", inQ = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (inQ){ if (c === '"'){ if (text[i+1] === '"'){ feld += '"'; i++; } else inQ = false; } else feld += c; }
+    else if (c === '"' && feld === "") inQ = true;
+    else if (c === trenner){ zeile.push(feld); feld = ""; }
+    else if (c === "\n" || c === "\r"){ if (c === "\r" && text[i+1] === "\n") i++; zeile.push(feld); feld = ""; zeilen.push(zeile); zeile = []; }
+    else feld += c;
+  }
+  if (feld !== "" || zeile.length){ zeile.push(feld); zeilen.push(zeile); }
+  return zeilen.map(z => z.map(f => f.trim())).filter(z => z.some(f => f !== ""));
+}
+const IMP_MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function impDatum(v){
+  const s = String(v || "").trim(); if (!s) return "";
+  let m = s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})(?:[ ,T]+(\d{1,2}):(\d{2}))?/);   // 28.12.2026 oder 28/12/2026, mit oder ohne Uhrzeit
+  if (m){ const j = m[3].length === 2 ? 2000 + +m[3] : +m[3]; const d = new Date(j, +m[2] - 1, +m[1], +(m[4] || 12), +(m[5] || 0)); return isNaN(d) ? "" : d.toISOString(); }
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + "T12:00:00" : s.replace(/^(\d{4}-\d{2}-\d{2}) /, "$1T"));
+  return isNaN(d) ? "" : d.toISOString();
+}
+function impSpalten(kopf, zeilen){
+  const n = kopf.map(k => k.toLowerCase().replace(/[^a-zäöüß]/g, ""));
+  const finde = (...muster) => n.findIndex(k => muster.some(m => m.test(k)));
+  let email = finde(/mail/);
+  let ohneKopf = false;
+  if (email < 0){   // keine Überschriften: die Spalte nehmen, in der E-Mail-Adressen stehen
+    const breite = Math.max(...zeilen.map(z => z.length));
+    for (let i = 0; i < breite && email < 0; i++) if (zeilen.filter(z => IMP_MAIL.test(z[i] || "")).length >= Math.ceil(zeilen.length / 2)) email = i;
+    ohneKopf = email >= 0 && IMP_MAIL.test(kopf[email] || "");
+  }
+  const vor = finde(/^vorname/, /^firstname/, /^first$/), nach = finde(/^nachname/, /^lastname/, /^surname/, /^familienname/);
+  const name = vor >= 0 ? vor : finde(/^name$/, /^fullname/, /name/);
+  return { email, name, nach: name === vor ? nach : -1, ohneKopf,
+    telefon: finde(/telefon/, /phone/, /handy/, /mobil/, /whatsapp/),
+    datum: finde(/anmeld/, /datum/, /date/, /registr/, /created/, /erstellt/, /eingetragen/),
+    herkunft: finde(/herkunft/, /quelle/, /source/) };
+}
+function impAuswerten(text, standardHerkunft){
+  const z = csvLesen(text); if (!z.length) return { fehler: "Die Datei ist leer." };
+  const sp = impSpalten(z[0], z.slice(1));
+  if (sp.email < 0) return { fehler: "In der Datei wurde keine Spalte mit E-Mail-Adressen gefunden." };
+  const daten = sp.ohneKopf ? z : z.slice(1);
+  const schonDa = new Set(data.leads.filter(isAnm).map(l => String(l.email || "").toLowerCase()));
+  const gesehen = new Set(), rows = []; let ungueltig = 0, doppelt = 0, vorhanden = 0;
+  daten.forEach(r => {
+    const email = String(r[sp.email] || "").trim().toLowerCase();
+    if (!IMP_MAIL.test(email)) return ungueltig++;
+    if (gesehen.has(email)) return doppelt++;
+    gesehen.add(email);
+    if (schonDa.has(email)) return vorhanden++;
+    const name = sp.ohneKopf && sp.name < 0 ? "" : [sp.name >= 0 ? r[sp.name] : "", sp.nach >= 0 ? r[sp.nach] : ""].filter(Boolean).join(" ");
+    rows.push({ email, name, telefon: sp.telefon >= 0 ? (r[sp.telefon] || "") : "", datum: sp.datum >= 0 ? impDatum(r[sp.datum]) : "",
+      herkunft: (sp.herkunft >= 0 && r[sp.herkunft]) || standardHerkunft || "" });
+  });
+  return { rows, ungueltig, doppelt, vorhanden, ohneDatum: rows.filter(r => !r.datum).length,
+    herkunftAusDatei: sp.herkunft >= 0, bekannt: rows.filter(r => data.leads.some(l => !isAnm(l) && String(l.email || "").toLowerCase() === r.email)).length };
+}
+function openImport(){
+  let text = "", erg = null;
+  const sheet = document.getElementById("sheet");
+  document.getElementById("panel").innerHTML = `
+    <div class="head"><div><h2>Liste importieren</h2><p>Webinar-Anmeldungen aus systeme.io</p></div><button class="x" id="close" aria-label="Schließen">\u00d7</button></div>
+    <section>
+      <p style="margin:0 0 14px">Wähl die CSV-Datei mit deinen Webinar-Anmeldungen aus. Sie braucht eine Spalte mit der E-Mail-Adresse. Vorname, Telefon, Anmeldedatum und Herkunft werden übernommen, wenn sie in der Datei stehen.</p>
+      <div class="controls" style="grid-template-columns:1fr">
+        <input type="file" id="impDatei" accept=".csv,.txt,text/csv" aria-label="CSV-Datei auswählen">
+        <label for="impHerkunft" style="font-size:13px;color:var(--muted);margin-bottom:-4px">Herkunft, falls sie nicht in der Datei steht</label>
+        <input id="impHerkunft" value="Webinar 1 Dezember 26">
+      </div>
+      <div id="impInfo"></div>
+      <div class="acts"><button class="btn" id="impGo" disabled>Importieren</button></div>
+      <p class="sys-note" style="margin-top:14px">Die Einwilligung dieser Frauen liegt bei systeme.io. Im Export für systeme.io steht bei ihnen deshalb „Kontakt erlaubt: nicht gefragt“. Newsletter verschickst du weiter über systeme.io.</p>
+    </section>`;
+  sheet.classList.add("on");
+  document.getElementById("close").onclick = () => sheet.classList.remove("on");
+  sheet.onclick = e => { if (e.target === sheet) sheet.classList.remove("on"); };
+  const info = document.getElementById("impInfo"), go = document.getElementById("impGo"), her = document.getElementById("impHerkunft");
+  const zeigen = () => {
+    if (!text){ info.innerHTML = ""; go.disabled = true; return; }
+    erg = impAuswerten(text, her.value.trim());
+    if (erg.fehler){ info.innerHTML = `<p class="hint">${esc(erg.fehler)}</p>`; go.disabled = true; return; }
+    const n = erg.rows.length, zeile = (z, t) => z ? `<li>${z} ${t}</li>` : "";
+    info.innerHTML = `<div class="aus-hinweis"><b>${n} ${n === 1 ? "neue Anmeldung" : "neue Anmeldungen"}</b>${n ? ": " + esc(erg.rows.slice(0, 3).map(r => r.name || r.email).join(", ")) + (n > 3 ? " und weitere" : "") : ""}
+      <ul style="margin:6px 0 0;padding-left:18px">
+        ${zeile(erg.vorhanden, "schon als Webinar-Anmeldung in der Liste, ausgelassen")}
+        ${zeile(erg.doppelt, "doppelt in der Datei, einmal übernommen")}
+        ${zeile(erg.ungueltig, erg.ungueltig === 1 ? "Zeile ohne gültige E-Mail-Adresse, ausgelassen" : "Zeilen ohne gültige E-Mail-Adresse, ausgelassen")}
+        ${zeile(erg.bekannt, "kennst du schon aus einer anderen Quelle. Sie zählen oben weiter nur einmal.")}
+        ${zeile(erg.ohneDatum, "ohne lesbares Anmeldedatum. Sie bekommen das Datum von heute.")}
+      </ul></div>`;
+    go.disabled = !n; go.textContent = n ? `${n} ${n === 1 ? "Anmeldung" : "Anmeldungen"} importieren` : "Importieren";
+  };
+  document.getElementById("impDatei").onchange = e => {
+    const f = e.target.files[0]; if (!f){ text = ""; return zeigen(); }
+    if (f.size > 5e6){ text = ""; info.innerHTML = `<p class="hint">Die Datei ist zu groß (mehr als 5 MB).</p>`; go.disabled = true; return; }
+    const rd = new FileReader();
+    rd.onload = () => { text = String(rd.result || ""); zeigen(); };
+    rd.onerror = () => { text = ""; info.innerHTML = `<p class="hint">Die Datei konnte nicht gelesen werden.</p>`; go.disabled = true; };
+    rd.readAsText(f, "utf-8");
+  };
+  her.oninput = zeigen;
+  go.onclick = async () => {
+    if (!erg || !erg.rows || !erg.rows.length) return;
+    const alle = erg.rows; let fertig = 0; go.disabled = true;
+    for (let i = 0; i < alle.length; i += IMP_PAKET){
+      go.textContent = `Wird importiert: ${fertig} von ${alle.length}`;
+      const r = await api({ pin: session.pin, action: "import", rows: alle.slice(i, i + IMP_PAKET) });
+      if (!r.ok){
+        info.innerHTML = `<p class="hint">${esc(r.error)} ${fertig ? `${fertig} von ${alle.length} sind schon importiert. Wähl die Datei einfach noch einmal aus, der Rest wird dann nachgeholt.` : "Es wurde nichts importiert."}</p>`;
+        text = ""; go.textContent = "Importieren"; if (fertig) renderApp(); sheet.classList.add("on"); return;
+      }
+      /* Netlify braucht bis zu einer Minute, bis neue Einträge in der Liste erscheinen: deshalb hier sofort einsortieren */
+      const neu = (r.leads || []).filter(l => !data.leads.some(x => x.id === l.id));
+      data.leads = data.leads.concat(neu).sort((a,b) => String(b.id).localeCompare(String(a.id)));
+      fertig += (r.leads || []).length;
+    }
+    sheet.classList.remove("on"); view.assessment = "webinar"; view.aus = false; renderApp();
+    toast(`${fertig} ${fertig === 1 ? "Anmeldung" : "Anmeldungen"} importiert`, 3500);
+  };
+}
+
+/* ---------- Calendly verbinden (31.12.2026) ----------
+   Einmalig: Yassi erzeugt in Calendly einen Zugangsschlüssel und gibt ihn hier ein. Der Server meldet damit an,
+   dass Calendly Buchungen hierher schickt, und holt die Buchungen der letzten 30 Tage nach.
+   Der Schlüssel wird nicht gespeichert, weder im Browser noch auf dem Server. */
+function openCalendly(){
+  const sheet = document.getElementById("sheet");
+  document.getElementById("panel").innerHTML = `
+    <div class="head"><div><h2>Calendly verbinden</h2><p>Gebuchte Calls automatisch sehen</p></div><button class="x" id="close" aria-label="Schließen">\u00d7</button></div>
+    <section>
+      ${data.calendly ? `<p class="aus-hinweis">Calendly ist verbunden${data.calendly.name ? " (" + esc(data.calendly.name) + ")" : ""}. Du musst nur neu verbinden, wenn keine Buchungen mehr ankommen.</p>` : ""}
+      <ol style="margin:0 0 14px;padding-left:20px">
+        <li>Öffne Calendly und geh auf „Integrationen &amp; Apps“, dann „API &amp; Webhooks“.</li>
+        <li>Erzeuge dort einen persönlichen Zugangsschlüssel („Personal Access Token“) und kopier ihn.</li>
+        <li>Füg ihn hier ein und tipp auf „Verbinden“.</li>
+      </ol>
+      <div class="controls" style="grid-template-columns:1fr">
+        <input id="calToken" type="password" autocomplete="off" placeholder="Zugangsschlüssel aus Calendly" aria-label="Zugangsschlüssel aus Calendly">
+      </div>
+      <div id="calInfo"></div>
+      <div class="acts"><button class="btn" id="calGo">Verbinden</button></div>
+      <p class="sys-note" style="margin-top:14px">Der Zugangsschlüssel wird nur für diese Einrichtung benutzt und nicht gespeichert. Du kannst ihn danach in Calendly wieder löschen, die Verbindung bleibt bestehen.</p>
+    </section>`;
+  sheet.classList.add("on");
+  document.getElementById("close").onclick = () => sheet.classList.remove("on");
+  sheet.onclick = e => { if (e.target === sheet) sheet.classList.remove("on"); };
+  const go = document.getElementById("calGo"), info = document.getElementById("calInfo");
+  go.onclick = async () => {
+    const token = document.getElementById("calToken").value.trim();
+    if (!token){ info.innerHTML = `<p class="hint">Füg zuerst den Zugangsschlüssel ein.</p>`; return; }
+    go.disabled = true; go.textContent = "Wird verbunden"; info.innerHTML = "";
+    const r = await api({ pin: session.pin, action: "calendly-verbinden", token });
+    go.disabled = false; go.textContent = "Verbinden";
+    if (!r.ok){ info.innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
+    const neu = await api(session); if (neu.ok) data = ohneGeloeschte(neu); else data.calendly = r.calendly;
+    sheet.classList.remove("on"); renderApp();
+    toast(`Calendly ist verbunden. ${r.nachgeholt} ${r.nachgeholt === 1 ? "Buchung" : "Buchungen"} nachgeholt${r.offen ? ", ältere fehlen noch" : ""}.`, 5000);
+  };
+}
+
 function exportCsv(){
   const rows = filtered(); if (!rows.length) return toast("Nichts zu exportieren");
   const dims = [...new Set(rows.flatMap(l => Object.keys(l.scores||{})))];
@@ -475,7 +709,8 @@ function download(text, name, bom){
    Adventskalender = "Kontakt erlaubt" ticked. "ja" wins if she agreed anywhere.
    One row per email address: a woman who did both is merged, newest data first.
    27.12.2026: Vision Board Workbook fragt keine Einwilligung ab. Diese Frauen bekommen in der Spalte
-   "Tag" den Wert "Teilnahme Webinar"; kommen sie nur von dort, steht bei "Kontakt erlaubt" "nicht gefragt". */
+   "Tag" den Wert "Teilnahme Webinar"; kommen sie nur von dort, steht bei "Kontakt erlaubt" "nicht gefragt".
+   30.12.2026: Importierte Webinar-Anmeldungen haben ihre Einwilligung bei systeme.io gegeben, hier also auch "nicht gefragt". */
 const SYS_RANGES = { heute:"Heute", woche:"Letzte 7 Tage", monat:"Letzte 30 Tage" };
 const hasConsent = l => isCal(l) ? !!(l.lead_extra && l.lead_extra.kontakt === "ja") : !!(l.lead_extra && l.lead_extra.consent === "ja");
 function sinceFor(range){
@@ -486,7 +721,7 @@ function sysRows(leads){
   const byMail = new Map(); let skipped = 0;
   [...leads].sort((a,b) => String(b.created_at).localeCompare(String(a.created_at))).forEach(l => {
     if (!l.email) { skipped++; return; }
-    const key = l.email.trim().toLowerCase(), src = isCal(l) ? "Adventskalender" : isLos(l) ? "Verlosung" : isAnf(l) ? "1:1-Anfrage" : isVis(l) ? "Vision Board" : "Check-in", ex = byMail.get(key);
+    const key = l.email.trim().toLowerCase(), src = isCal(l) ? "Adventskalender" : isLos(l) ? "Verlosung" : isAnf(l) ? "1:1-Anfrage" : isVis(l) ? "Vision Board" : isAnm(l) ? "Webinar" : "Check-in", ex = byMail.get(key);
     if (ex){
       if (!ex.sources.includes(src)) ex.sources.push(src);
       if (!ex.quiz && isQuiz(l)) ex.quiz = l;
@@ -509,7 +744,7 @@ function sysCsv(rows){
   const lines = [head.map(cell).join(",")].concat(rows.map(r => {
     const q = r.quiz || {}, sc = q.scores || {};
     return [r.email, String(r.lead.name || "").trim(), sysPhone(r.phone), r.sources.join(" + "), q.pattern_label || "", q.lowest ? dimLabel(q.lowest) : "",
-      sc.selbstwert ?? "", sc.grenzen ?? "", sc.energie ?? "", sc.richtung ?? "", r.ok ? "ja" : r.sources.every(s => s === "Vision Board") ? "nicht gefragt" : "nein", String(r.lead.created_at || "").slice(0,10),
+      sc.selbstwert ?? "", sc.grenzen ?? "", sc.energie ?? "", sc.richtung ?? "", r.ok ? "ja" : r.sources.every(s => s === "Vision Board" || s === "Webinar") ? "nicht gefragt" : "nein", String(r.lead.created_at || "").slice(0,10),
       r.sources.includes("Vision Board") ? "Teilnahme Webinar" : ""].map(cell).join(",");
   }));
   return lines.join("\r\n") + "\r\n";

@@ -33,6 +33,28 @@ This replaces the quiz repo. Upload the contents of this folder to the same GitH
 - Booking link, call length and call name: the `CALL` line near the top of the script in `workbook/index.html`.
 - Questions: the `FRAGEN` list just below it.
 
+## Webinar signups (import)
+
+- In `/admin`, "Liste importieren" takes a CSV exported from systeme.io (comma, semicolon or tab). It needs a column with the email address; first name, phone, signup date and "Herkunft" are used when present.
+- Each row becomes a lead under the "Webinar" filter. Uploading the same file again adds nothing twice.
+- These women gave their consent in systeme.io, so the systeme.io export shows "nicht gefragt" for them.
+
+## One row per woman
+
+- In `/admin` every woman (same email address) is one row. Her bubbles show how far she got: "Webinar angemeldet", "Webinar teilgenommen" (she opened the workbook), "Workbook ausgefüllt" (she sent it), and booked calls.
+- Tap her to see the newest entry; "Weitere Einträge" opens her other entries.
+
+## Calendly (booked calls)
+
+- "Calendly verbinden" in `/admin` asks once for a Calendly personal access token (Calendly > Integrations & apps > API & webhooks). The token is not stored.
+- From then on Calendly reports every booking and cancellation to `/.netlify/functions/calendly`. Bookings are matched to a woman by her email address and show as a bubble, e.g. "Vision Call am 5. Jan.".
+- Connecting also fetches bookings of the last 30 days (up to 40).
+- A booking by someone who is not in the lead list does not show up.
+
+## Deleting entries
+
+- "Ausblenden" hides an entry and can be undone. "Endgültig löschen" (second tap confirms) removes that one entry for good, meant for test entries.
+
 ## Links to fill in
 
 In `adventskalender/index.html`, the LINKS block near the top of the script: `webinar`, `klarheit`, `warteliste`.
