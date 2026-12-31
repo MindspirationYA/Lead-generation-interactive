@@ -136,7 +136,8 @@ const isLos = l => l.assessment_id === "verlosung";
 const isAnf = l => l.assessment_id === "anfrage-1zu1";   // Anfrage 1:1-Begleitung (07.12.2026)
 const isVis = l => l.assessment_id === "visionboard-workbook";   // Workbook zum Vision-Board-Webinar (28.12.2026)
 const isAnm = l => l.assessment_id === "webinar-anmeldung";   // Webinar-Anmeldung, aus systeme.io importiert (30.12.2026)
-const isQuiz = l => !isCal(l) && !isLos(l) && !isAnf(l) && !isVis(l) && !isAnm(l);
+const isSys = l => l.assessment_id === "systeme-io";   // Kontakt aus einem anderen Formular in systeme.io (01.01.2027)
+const isQuiz = l => !isCal(l) && !isLos(l) && !isAnf(l) && !isVis(l) && !isAnm(l) && !isSys(l);
 const anfQual = l => l.pattern === "qualifiziert";
 const anfInv = l => (l.picks && l.picks.investition) || "";
 const anfStufe = l => (l.picks && typeof l.picks.investition_stufe === "number") ? l.picks.investition_stufe : -1;
@@ -189,7 +190,7 @@ const kontaktChip = l => (l.lead_extra && l.lead_extra.kontakt === "ja") ? `<spa
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const SESSION = "ica-admin-session";
-let session = null, data = { coach:null, leads:[], hidden:[], webinar:{}, community:{}, calls:[], termine:[], calendly:null }, view = { q:"", assessment:"", pattern:"", aus:false, status:"", inv:"", sort:"neu" };
+let session = null, data = { coach:null, leads:[], hidden:[], webinar:{}, community:{}, calls:[], termine:[], calendly:null, systeme:null }, view = { q:"", assessment:"", pattern:"", aus:false, status:"", inv:"", sort:"neu" };
 /* Webinar + Community (02.12.2026): Die nächtliche Übertragung schreibt, wer über den Kalender NEU zum
    Webinar (systeme.io-Tag „Anmeldung Webinar (2026)“) oder in die Community kam, mit Datum.
    Wegweiser-Call: markiert Yassi selbst (Speicher "wegweiser"), gilt für alle Einträge derselben Frau. */
@@ -227,12 +228,12 @@ const terminTag = iso => iso ? new Date(iso).toLocaleString("de-DE", { day:"nume
 const terminChips = l => termineVon(l).filter(t => t.status !== "storniert").slice(0, 2).map(t => `<span class="chip call">${esc(t.call)} am ${esc(tagKurz(t.start))}</span>`).join("");
 /* Bubbles eines einzelnen Eintrags: Ergebnis und Quelle. In der Liste steht jede Frau nur einmal,
    ihre Einträge aus verschiedenen Quellen stehen als Bubbles nebeneinander. */
-const eintragChips = l => `${isCal(l) ? "" : isLos(l) ? `<span class="chip gold">Verlosung</span>` : isAnf(l) ? `<span class="chip ${anfQual(l) ? "gold" : "nq"}">${anfQual(l) ? "Qualifiziert" : "Nicht qualifiziert"}</span>${anfInv(l) ? `<span class="chip">${esc(anfInv(l))}</span>` : ""}` : (isAnm(l) || isVis(l)) ? "" : `<span class="chip gold">${esc(l.pattern_label||l.pattern)}</span>`}
-        ${isAnm(l) || isVis(l) ? "" : `<span class="chip">${esc(quelleName(l))}</span>`}
+const eintragChips = l => `${isCal(l) ? "" : isLos(l) ? `<span class="chip gold">Verlosung</span>` : isAnf(l) ? `<span class="chip ${anfQual(l) ? "gold" : "nq"}">${anfQual(l) ? "Qualifiziert" : "Nicht qualifiziert"}</span>${anfInv(l) ? `<span class="chip">${esc(anfInv(l))}</span>` : ""}` : (isAnm(l) || isVis(l) || isSys(l)) ? "" : `<span class="chip gold">${esc(l.pattern_label||l.pattern)}</span>`}
+        ${isAnm(l) || isVis(l) ? "" : `<span class="chip">${esc(isSys(l) ? (l.assessment_title || "systeme.io") : quelleName(l))}</span>`}
         ${typeof l.overall === "number" ? `<span>Gesamt ${l.overall}</span>` : ""}
         ${l.lowest ? `<span>Mehr Aufmerksamkeit: ${esc(dimLabel(l.lowest))}</span>` : ""}
         ${l.lead_extra && l.lead_extra.revenue ? `<span>${esc(l.lead_extra.revenue)}</span>` : ""}`;
-const QUELLE = { adventskalender:"Adventskalender", verlosung:"Gewinnspiel", "anfrage-1zu1":"1:1-Anfrage", "visionboard-workbook":"Vision Board", "webinar-anmeldung":"Webinar-Anmeldung" };
+const QUELLE = { adventskalender:"Adventskalender", verlosung:"Gewinnspiel", "anfrage-1zu1":"1:1-Anfrage", "visionboard-workbook":"Vision Board", "webinar-anmeldung":"Webinar-Anmeldung", "systeme-io":"systeme.io" };
 const quelleName = l => QUELLE[l.assessment_id] || l.assessment_title || l.assessment_id;
 /* ---------- Ausblenden (30.11.2026) ----------
    Ausgeblendete Einträge zählen nicht mit, kommen nicht in den Export und nicht in die Verlosung.
@@ -351,12 +352,13 @@ function renderApp(){
     <div class="sys"><span>Für systeme.io exportieren:</span>${Object.entries(SYS_RANGES).map(([k,v]) => `<button class="btn ghost sm" data-sys="${k}">${v}</button>`).join("")}</div>
     <p class="sys-note">Alle Kontakte mit E-Mail-Adresse. Die Spalte „Kontakt erlaubt“ zeigt dir, wer zugestimmt hat. Deine Filter oben gelten auch hier.</p>
     ${data.calendly ? "" : `<div class="sys"><span>Gebuchte Calls automatisch sehen:</span><button class="btn ghost sm" id="calBtn">Calendly verbinden</button></div>`}
+    ${data.systeme ? "" : `<div class="sys"><span>Neue Kontakte aus systeme.io automatisch übernehmen:</span><button class="btn ghost sm" id="sysBtn">systeme.io verbinden</button></div>`}
     <div class="los" id="los" hidden></div>
     <p class="sys-note">Jede Frau zählt oben nur einmal, auch wenn sie sich doppelt eingetragen hat.</p>
     ${anzahlAus || view.aus ? `<div class="versteckt-zeile"><button class="linkbtn" id="ausZeigen">${view.aus ? "Zurück zu allen Leads" : `Ausgeblendete anzeigen (${anzahlAus})`}</button></div>` : ""}
     ${view.aus ? `<p class="aus-hinweis">Das sind deine ausgeblendeten Einträge. Sie zählen nicht mit und kommen nicht in den Export. Tipp einen an, um ihn wieder einzublenden.</p>` : ""}
     <div class="list" id="list"></div>
-    ${data.calendly ? `<p class="sys-note" style="text-align:center;padding-bottom:30px">Calendly ist verbunden. <button class="linkbtn" id="calBtn" style="font-size:12px">Neu verbinden</button></p>` : ""}
+    ${data.calendly || data.systeme ? `<p class="sys-note" style="text-align:center;padding-bottom:30px">${data.calendly ? `Calendly ist verbunden. <button class="linkbtn" id="calBtn" style="font-size:12px">Neu verbinden</button>` : ""}${data.calendly && data.systeme ? " · " : ""}${data.systeme ? `systeme.io ist eingerichtet. <button class="linkbtn" id="sysBtn" style="font-size:12px">Einstellungen</button>` : ""}</p>` : ""}
   </div>`;
   renderList(seen);
   renderLos();
@@ -369,7 +371,8 @@ function renderApp(){
   if (fp) fp.onchange = e => { view.pattern = e.target.value; renderList(seen); };
   document.getElementById("csv").onclick = exportCsv;
   document.getElementById("imp").onclick = openImport;
-  document.getElementById("calBtn").onclick = openCalendly;
+  const calB = document.getElementById("calBtn"); if (calB) calB.onclick = openCalendly;
+  document.getElementById("sysBtn").onclick = openSysteme;
   const az = document.getElementById("ausZeigen");
   if (az) az.onclick = () => { view.aus = !view.aus; renderApp(); };
   document.querySelectorAll("[data-sys]").forEach(b => b.onclick = () => exportSys(b.dataset.sys));
@@ -418,13 +421,13 @@ function openLead(id){
     return `<div class="ans"><p class="q"><em>${a.n}</em> ${esc(a.question)}</p><p class="a">${v}</p></div>`;
   }).join("");
   document.getElementById("panel").innerHTML = `
-    <div class="head"><div><h2>${esc(l.name)}</h2><p>${[l.pattern_label||(isVis(l) ? "" : l.pattern), isAnm(l) ? (l.assessment_title || quelleName(l)) : quelleName(l), fmt(l.created_at), isWeb(l) ? "zum Webinar angemeldet" : "", comSeit(l) ? "in der Community seit " + tagKurz(comSeit(l)) : ""].filter(Boolean).map(esc).join(" \u00b7 ")}</p></div><button class="x" id="close" aria-label="Schließen">\u00d7</button></div>
+    <div class="head"><div><h2>${esc(l.name)}</h2><p>${[l.pattern_label||(isVis(l) ? "" : l.pattern), (isAnm(l) || isSys(l)) ? (l.assessment_title || quelleName(l)) : quelleName(l), fmt(l.created_at), isWeb(l) ? "zum Webinar angemeldet" : "", comSeit(l) ? "in der Community seit " + tagKurz(comSeit(l)) : ""].filter(Boolean).map(esc).join(" \u00b7 ")}</p></div><button class="x" id="close" aria-label="Schließen">\u00d7</button></div>
     <section>
       <div class="kv">
         ${l.email ? `<span>E-Mail</span><a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ""}
         ${l.whatsapp ? `<span>WhatsApp</span><a href="${wa(l.whatsapp)}" target="_blank" rel="noopener">${esc(l.whatsapp)}</a>` : ""}
         ${l.instagram ? `<span>Instagram</span><a href="https://instagram.com/${esc(l.instagram)}" target="_blank" rel="noopener">@${esc(l.instagram)}</a>` : ""}
-        ${Object.entries(l.lead_extra||{}).filter(([k,v]) => k !== "consent_text" && k !== "kontakt_text" && !(isAnm(l) && k === "herkunft") && v !== "").map(([k,v]) => `<span>${esc(EXTRA[k] || k.replace(/_/g," "))}</span><span>${esc(/_at$/.test(k) ? fmt(v) : v)}</span>`).join("")}
+        ${Object.entries(l.lead_extra||{}).filter(([k,v]) => k !== "consent_text" && k !== "kontakt_text" && !((isAnm(l) || isSys(l)) && k === "herkunft") && v !== "").map(([k,v]) => `<span>${esc(EXTRA[k] || k.replace(/_/g," "))}</span><span>${esc(/_at$/.test(k) ? fmt(v) : v)}</span>`).join("")}
         ${l.branch ? `<span>Pfad</span><span>${esc(l.branch)}</span>` : ""}
         ${typeof l.overall === "number" ? `<span>Gesamt</span><span>${l.overall}/100</span>` : ""}
         ${l.meta && l.meta.ref ? `<span>Kam von</span><span>${esc(l.meta.ref)}</span>` : ""}
@@ -434,9 +437,9 @@ function openLead(id){
         ${l.email && isLos(l) ? `<a class="btn sm" href="${mailtoGewinn(l)}">Gewinn-Mail schreiben</a>` : ""}
         ${l.email && isAnf(l) ? `<a class="btn sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent("Deine Anfrage zur 1:1-Begleitung")}&body=${encodeURIComponent(`Hallo ${l.name},\n\ndanke für deine Anfrage zur 1:1-Begleitung.\n\nLiebe Grüße\nYassi`)}">E-Mail schreiben</a>` : ""}
         ${l.email && isVis(l) ? `<a class="btn sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent("Dein Vision Call")}&body=${encodeURIComponent(`Hallo ${l.name},\n\ndanke, dass du mir deine Antworten aus dem Vision Board Webinar geschickt hast.\n\nLiebe Grüße\nYassi`)}">E-Mail schreiben</a>` : ""}
-        ${l.email && isAnm(l) ? `<a class="btn sm" href="mailto:${esc(l.email)}">E-Mail schreiben</a>` : ""}
+        ${l.email && (isAnm(l) || isSys(l)) ? `<a class="btn sm" href="mailto:${esc(l.email)}">E-Mail schreiben</a>` : ""}
         ${l.email && isQuiz(l) ? (() => { const m = followUpMail(l); return `<a class="btn sm" href="mailto:${esc(l.email)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}">E-Mail schreiben</a><button class="btn ghost sm" id="copymail">Mail-Text kopieren</button>`; })() : ""}
-        ${l.whatsapp ? `<a class="btn ${l.email?"ghost ":""}sm" href="${wa(l.whatsapp)}?text=${encodeURIComponent(isAnf(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration. Danke für deine Anfrage zur 1:1-Begleitung🤍` : isAnm(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration🤍` : isVis(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration. Danke, dass du mir deine Antworten aus dem Vision Board Webinar geschickt hast🤍` : `Hallo ${l.name}, danke, dass du den Check-in gemacht hast. Dein Ergebnis war ${l.pattern_label||""}. Wie geht es dir damit?`)}" target="_blank" rel="noopener">WhatsApp schreiben</a>` : ""}
+        ${l.whatsapp ? `<a class="btn ${l.email?"ghost ":""}sm" href="${wa(l.whatsapp)}?text=${encodeURIComponent(isAnf(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration. Danke für deine Anfrage zur 1:1-Begleitung🤍` : (isAnm(l) || isSys(l)) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration🤍` : isVis(l) ? `Hallo ${l.name}, hier ist Yassi von Mindspiration. Danke, dass du mir deine Antworten aus dem Vision Board Webinar geschickt hast🤍` : `Hallo ${l.name}, danke, dass du den Check-in gemacht hast. Dein Ergebnis war ${l.pattern_label||""}. Wie geht es dir damit?`)}" target="_blank" rel="noopener">WhatsApp schreiben</a>` : ""}
         <button class="btn ghost sm" id="copylead">Zusammenfassung kopieren</button>
         ${l.email ? `<button class="btn ghost sm" id="syslead">Für systeme.io exportieren</button>` : ""}
       </div>
@@ -480,7 +483,7 @@ function openLead(id){
     try { await navigator.clipboard.writeText(`Betreff: ${m.subject}\n\n${m.body}`); toast("Mail-Text kopiert"); } catch(e){ toast("Kopieren ist hier nicht möglich"); }
   };
   document.getElementById("copylead").onclick = async () => {
-    const t = (isVis(l) || isAnm(l)) ? `${[l.name, l.email, l.whatsapp].filter(Boolean).join(" \u00b7 ")}\n${quelleName(l)}, ${fmt(l.created_at)}\n\n` + (l.answers||[]).map(a => `${a.question}\n${a.answer}`).join("\n\n") : `${l.name}${l.email?" \u00b7 "+l.email:""}${l.whatsapp?" \u00b7 "+l.whatsapp:""}${l.instagram?" \u00b7 @"+l.instagram:""}\n${l.assessment_title||l.assessment_id}: ${l.pattern_label||l.pattern}\n` +
+    const t = (isVis(l) || isAnm(l) || isSys(l)) ? `${[l.name, l.email, l.whatsapp].filter(Boolean).join(" \u00b7 ")}\n${quelleName(l)}, ${fmt(l.created_at)}\n\n` + (l.answers||[]).map(a => `${a.question}\n${a.answer}`).join("\n\n") : `${l.name}${l.email?" \u00b7 "+l.email:""}${l.whatsapp?" \u00b7 "+l.whatsapp:""}${l.instagram?" \u00b7 @"+l.instagram:""}\n${l.assessment_title||l.assessment_id}: ${l.pattern_label||l.pattern}\n` +
       scores.map(([k,v]) => `${dimLabel(k)} ${v}/100`).join(", ") + `\nMehr Aufmerksamkeit: ${dimLabel(l.lowest||"")}\n${fmt(l.created_at)}`;
     try { await navigator.clipboard.writeText(t); toast("Kopiert"); } catch(e){ toast("Kopieren ist hier nicht möglich"); }
   };
@@ -682,6 +685,55 @@ function openCalendly(){
   };
 }
 
+/* ---------- systeme.io verbinden (01.01.2027) ----------
+   Neue Webinar-Anmeldungen kommen von selbst in die Liste. Der Admin erzeugt eine geheime Adresse; Yassi trägt
+   sie einmal in systeme.io ein (Einstellungen > Webhooks, Ereignis „Opt-in“). Übernommen wird jede Anmeldung.
+   Passt sie zum Webinar-Wort, zählt sie als Webinar-Anmeldung, sonst als Kontakt aus systeme.io. */
+async function openSysteme(){
+  const sheet = document.getElementById("sheet");
+  if (!data.systeme){
+    const r = await api({ pin: session.pin, action: "systeme-einrichten" });
+    if (!r.ok) return toast(r.error, 3500);
+    data.systeme = r.systeme; renderApp();
+  }
+  const y = data.systeme;
+  document.getElementById("panel").innerHTML = `
+    <div class="head"><div><h2>systeme.io verbinden</h2><p>Neue Kontakte automatisch übernehmen</p></div><button class="x" id="close" aria-label="Schließen">\u00d7</button></div>
+    <section>
+      <ol style="margin:0 0 14px;padding-left:20px">
+        <li>Kopier die Adresse unten.</li>
+        <li>Öffne systeme.io, klick oben rechts auf dein Profilbild, dann „Einstellungen“ und „Webhooks“.</li>
+        <li>Klick auf „Erstellen“, füg die Adresse ein und wähl als Ereignis „Opt-in“ (Anmeldung über ein Formular). Ins Feld für das Geheimnis kannst du ein beliebiges Wort schreiben.</li>
+        <li>Speichern. Mach danach eine Testanmeldung und schau hier nach, ob sie ankommt.</li>
+      </ol>
+      <div class="controls" style="grid-template-columns:1fr">
+        <label for="sysUrl" style="font-size:13px;color:var(--muted);margin-bottom:-4px">Adresse für systeme.io</label>
+        <input id="sysUrl" readonly value="${esc(y.url)}">
+        <div class="knoepfe"><button class="btn sm" id="sysCopy">Adresse kopieren</button></div>
+        <label for="sysFilter" style="font-size:13px;color:var(--muted);margin-bottom:-4px">Als Webinar-Anmeldung zählen, wenn dieses Wort im Namen des Funnels, der Seite oder eines Tags vorkommt</label>
+        <input id="sysFilter" value="${esc(y.filter)}">
+        <div class="knoepfe"><button class="btn ghost sm" id="sysSave">Einstellungen speichern</button></div>
+      </div>
+      <h3 style="margin-top:18px">Letzte Meldungen aus systeme.io</h3>
+      ${(y.letzte || []).length ? `<div class="kv" style="grid-template-columns:110px 1fr">${y.letzte.map(m => `<span>${esc(fmt(m.at))}</span><span>${esc([m.funnel && "Funnel: " + m.funnel, m.seite && "Seite: " + m.seite, (m.tags || []).length && "Tag: " + m.tags.join(", ")].filter(Boolean).join(" · ") || "ohne Funnel-Angabe")}<br><b>${esc(m.ergebnis)}</b></span>`).join("")}</div>`
+        : `<p class="sys-note">Noch keine. Sobald systeme.io die erste Anmeldung schickt, steht sie hier.</p>`}
+      <p class="sys-note" style="margin-top:14px">Jede Anmeldung über ein Formular in systeme.io kommt in deine Liste, mit dem Namen des Funnels als Herkunft. Hier stehen keine Namen und E-Mail-Adressen, nur woher die Meldung kam und was damit passiert ist. Die Einwilligung dieser Frauen liegt bei systeme.io.</p>
+      <div class="acts"><button class="linkbtn" id="sysNeu">Neue Adresse erzeugen (die alte gilt dann nicht mehr)</button></div>
+    </section>`;
+  sheet.classList.add("on");
+  document.getElementById("close").onclick = () => sheet.classList.remove("on");
+  sheet.onclick = e => { if (e.target === sheet) sheet.classList.remove("on"); };
+  document.getElementById("sysCopy").onclick = async () => { try { await navigator.clipboard.writeText(y.url); toast("Adresse kopiert"); } catch(e){ document.getElementById("sysUrl").select(); toast("Markiert. Bitte von Hand kopieren."); } };
+  const sichern = async extra => {
+    const r = await api(Object.assign({ pin: session.pin, action: "systeme-einrichten", filter: document.getElementById("sysFilter").value }, extra));
+    if (!r.ok) return toast(r.error, 3500);
+    data.systeme = r.systeme; openSysteme(); toast(extra ? "Neue Adresse erzeugt" : "Gespeichert");
+  };
+  document.getElementById("sysSave").onclick = () => sichern();
+  const nb = document.getElementById("sysNeu");
+  nb.onclick = () => { if (nb.dataset.sicher !== "1"){ nb.dataset.sicher = "1"; nb.textContent = "Wirklich? Die Adresse in systeme.io musst du dann ersetzen. Nochmal tippen"; return; } sichern({ neu: true }); };
+}
+
 function exportCsv(){
   const rows = filtered(); if (!rows.length) return toast("Nichts zu exportieren");
   const dims = [...new Set(rows.flatMap(l => Object.keys(l.scores||{})))];
@@ -721,7 +773,7 @@ function sysRows(leads){
   const byMail = new Map(); let skipped = 0;
   [...leads].sort((a,b) => String(b.created_at).localeCompare(String(a.created_at))).forEach(l => {
     if (!l.email) { skipped++; return; }
-    const key = l.email.trim().toLowerCase(), src = isCal(l) ? "Adventskalender" : isLos(l) ? "Verlosung" : isAnf(l) ? "1:1-Anfrage" : isVis(l) ? "Vision Board" : isAnm(l) ? "Webinar" : "Check-in", ex = byMail.get(key);
+    const key = l.email.trim().toLowerCase(), src = isCal(l) ? "Adventskalender" : isLos(l) ? "Verlosung" : isAnf(l) ? "1:1-Anfrage" : isVis(l) ? "Vision Board" : isAnm(l) ? "Webinar" : isSys(l) ? "systeme.io" : "Check-in", ex = byMail.get(key);
     if (ex){
       if (!ex.sources.includes(src)) ex.sources.push(src);
       if (!ex.quiz && isQuiz(l)) ex.quiz = l;
@@ -744,7 +796,7 @@ function sysCsv(rows){
   const lines = [head.map(cell).join(",")].concat(rows.map(r => {
     const q = r.quiz || {}, sc = q.scores || {};
     return [r.email, String(r.lead.name || "").trim(), sysPhone(r.phone), r.sources.join(" + "), q.pattern_label || "", q.lowest ? dimLabel(q.lowest) : "",
-      sc.selbstwert ?? "", sc.grenzen ?? "", sc.energie ?? "", sc.richtung ?? "", r.ok ? "ja" : r.sources.every(s => s === "Vision Board" || s === "Webinar") ? "nicht gefragt" : "nein", String(r.lead.created_at || "").slice(0,10),
+      sc.selbstwert ?? "", sc.grenzen ?? "", sc.energie ?? "", sc.richtung ?? "", r.ok ? "ja" : r.sources.every(s => s === "Vision Board" || s === "Webinar" || s === "systeme.io") ? "nicht gefragt" : "nein", String(r.lead.created_at || "").slice(0,10),
       r.sources.includes("Vision Board") ? "Teilnahme Webinar" : ""].map(cell).join(",");
   }));
   return lines.join("\r\n") + "\r\n";

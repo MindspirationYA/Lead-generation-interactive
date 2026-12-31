@@ -51,6 +51,12 @@ This replaces the quiz repo. Upload the contents of this folder to the same GitH
 - Connecting also fetches bookings of the last 30 days (up to 40).
 - A booking by someone who is not in the lead list does not show up.
 
+## systeme.io (new contacts, automatic)
+
+- "systeme.io verbinden" in `/admin` creates a secret address. Paste it in systeme.io under Settings > Webhooks > Create, event "Opt-in".
+- Every signup through a systeme.io form becomes a lead, with the funnel name as its origin. If the funnel, page or tag name contains the webinar word (default "webinar") it counts as a webinar signup, otherwise it is listed as a contact from systeme.io.
+- The panel shows the last five messages from systeme.io (no names or emails) and what happened to each.
+
 ## Deleting entries
 
 - "Ausblenden" hides an entry and can be undone. "Endgültig löschen" (second tap confirms) removes that one entry for good, meant for test entries.

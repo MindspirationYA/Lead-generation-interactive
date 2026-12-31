@@ -65,6 +65,12 @@ async function calendlyVerbinden(token, event, COACH_SLUG){
   } catch (e) { offen = true; }
   return json(200, { ok: true, calendly, nachgeholt, offen });
 }
+function systemeInfo(cfg, event){
+  if (!cfg || !cfg.key) return null;
+  const h = event.headers || {};
+  const basis = String(process.env.URL || `https://${h.host || h.Host || ""}`).replace(/\/$/, "");
+  return { url: `${basis}/.netlify/functions/systeme?key=${cfg.key}`, filter: cfg.filter ?? "webinar", seit: cfg.seit || null, letzte: cfg.letzte || [] };
+}
 const IMPORT_MAX = 100;   // Zeilen pro Anfrage; die Seite schickt größere Listen in mehreren Paketen
 function importRow(r, COACH_SLUG, jetzt){
   const email = String((r && r.email) || "").trim().toLowerCase().slice(0, 160);
@@ -116,6 +122,18 @@ exports.handler = async (event) => {
       else await call.delete(id);
       return json(200, { ok: true, id, action });
     }
+    // 01.01.2027: systeme.io verbinden. Erzeugt die geheime Adresse, an die systeme.io neue Anmeldungen schickt,
+    // und speichert das Webinar-Wort. "neu" erzeugt eine neue Adresse, die alte gilt dann nicht mehr.
+    if (action === "systeme-einrichten") {
+      const ss = getStore("systeme");
+      const alt = (await ss.get("config", { type: "json" }).catch(() => null)) || {};
+      const cfg = Object.assign({}, alt, {
+        key: (!alt.key || p.neu) ? crypto.randomBytes(24).toString("hex") : alt.key,
+        filter: "filter" in p ? String(p.filter || "").trim().slice(0, 60) : (alt.filter ?? "webinar"),
+        seit: alt.seit || new Date().toISOString() });
+      await ss.setJSON("config", cfg);
+      return json(200, { ok: true, systeme: systemeInfo(cfg, event) });
+    }
     if (action === "calendly-verbinden") {
       const token = String(p.token || "").trim();
       if (token.length < 20 || token.length > 4000 || /\s/.test(token)) return json(400, { error: "Das sieht nicht nach einem Calendly-Zugangsschlüssel aus." });
@@ -154,6 +172,7 @@ exports.handler = async (event) => {
     const cc = await getStore("calendly").get("config", { type: "json" }).catch(() => null);
     const calendly = cc && cc.signing_key ? { name: cc.name || "", verbunden_at: cc.verbunden_at || null } : null;
     return json(200, { coach: { slug: COACH_SLUG || "coach", name: COACH_NAME || COACH_SLUG || "Leads" }, leads, hidden: versteckt,
-      webinar: st.webinar || {}, community: st.community || {}, statusStand: st.stand || null, calls, termine, calendly });
+      webinar: st.webinar || {}, community: st.community || {}, statusStand: st.stand || null, calls, termine, calendly,
+      systeme: systemeInfo(await getStore("systeme").get("config", { type: "json" }).catch(() => null), event) });
   } catch (e) { return json(502, { error: "Could not read the leads store", detail: String(e.message || e) }); }
 };
