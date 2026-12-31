@@ -190,7 +190,7 @@ const DATENSCHUTZ = "https://www.mindspiration.co/datenschutz";
 
 const F27 = "Deine 5 Fragen für 2027";
 const FRAGEN = [
-  { id:"ruhe", part:F27, board:true, titel:"Innere Ruhe", einstieg:"Stell dir vor, du bist im neuen Jahr angekommen und fühlst dich innerlich ruhiger:", q:"Welche Momente, Aktivitäten oder kleinen Auszeiten erlebst du, die dir diese Ruhe schenken?",
+  { id:"ruhe", part:F27, board:true, titel:"Innere Ruhe", einstieg:"Stell dir vor, du fühlst dich in diesem Jahr innerlich ruhiger:", q:"Welche Momente, Aktivitäten oder kleinen Auszeiten erlebst du, die dir diese Ruhe schenken?",
     hilfe:["Szenen aus deinem Alltag, Spaziergänge, Sport, Hobbys, kleine Pausen. Alles, was dir guttut, zählt.","Welche kleine Auszeit hat dir zuletzt gutgetan?"], bsp:"Wald, Tee, Morgenlicht" },
   { id:"beziehungen", part:F27, board:true, titel:"Beziehungen", einstieg:"Stell dir vor, die Verbindungen in deinem Leben tun dir gut:", q:"Mit welchen Menschen verbringst du Zeit und wie sieht diese Zeit aus?",
     hilfe:["Treffen, Gespräche oder kleine gemeinsame Momente mit Freundinnen, mit deiner Familie oder mit dir selbst.","Falls dir gerade niemand einfällt: Welche Art von Menschen wünschst du dir in deinem Leben?"], bsp:"Freundinnen, gemeinsam kochen" },
@@ -201,7 +201,7 @@ const FRAGEN = [
   { id:"alltag", part:F27, board:true, titel:"Alltag und Arbeit", einstieg:"Stell dir einen Tag in 2027 vor, an dem du dich rundum gut um dich selbst kümmerst:", q:"Welche kleinen Rituale, Gewohnheiten oder Szenen helfen dir, dich stark, gesund und ausgeglichen zu fühlen?",
     hilfe:["Mahlzeiten, Bewegung, kleine Pausen, Schlaf, Abendrituale und auch deine Arbeit, zum Beispiel pünktlich Feierabend machen."], bsp:"Frühstück, Yoga, Abendritual" }
 ];
-const SCHRITT = { id:"schritt", part:"Zum Abschluss", titel:"Mein kleiner Schritt im Januar", einstieg:"Schau auf dein Board und nimm das Bild, das dir gerade am wichtigsten ist:", q:"Welchen kleinen Schritt machst du dafür im Januar?",
+const SCHRITT = { id:"schritt", part:"Zum Abschluss", titel:"Mein kleiner Schritt", einstieg:"Schau auf dein Board und nimm das Bild, das dir gerade am wichtigsten ist:", q:"Welchen kleinen Schritt machst du dafür in den nächsten 7 Tagen?",
   hilfe:["So klein, dass du ihn auch an einem schlechten Tag schaffst.","Wenn Bücher auf deinem Board sind, leg dir heute eins neben das Bett.","Wenn Zeit mit deinen Liebsten auf deinem Board ist, schreib ihnen heute direkt eine Nachricht."] };
 const BOARD = FRAGEN.filter(f => f.board);
 const THEMEN = [...BOARD.map(f => f.titel), "Weiß ich noch nicht"];
@@ -382,7 +382,7 @@ function zusammenfassung(){
     <div class="cover dark">
       <p class="wordmark">Mindspiration</p>
       <h2>Mein Vision Board 2027</h2>
-      <ul>${BOARD.map(f => `<li>${esc(f.titel)}</li>`).join("")}<li>Mein Schritt im Januar</li></ul>
+      <ul>${BOARD.map(f => `<li>${esc(f.titel)}</li>`).join("")}<li>Mein kleiner Schritt</li></ul>
     </div>
     <div class="next"><button class="btn" id="weiter">Weiter zu meinem Geschenk</button></div>
   </div>`;
