@@ -69,7 +69,7 @@ function systemeInfo(cfg, event){
   if (!cfg || !cfg.key) return null;
   const h = event.headers || {};
   const basis = String(process.env.URL || `https://${h.host || h.Host || ""}`).replace(/\/$/, "");
-  return { url: `${basis}/.netlify/functions/systeme?key=${cfg.key}`, filter: cfg.filter ?? "webinar", seit: cfg.seit || null, letzte: cfg.letzte || [], aufbau: cfg.aufbau || [] };
+  return { url: `${basis}/.netlify/functions/systeme?key=${cfg.key}`, filter: cfg.filter ?? "webinar", tagwort: cfg.tagwort ?? "Anmeldung", seit: cfg.seit || null, letzte: cfg.letzte || [], aufbau: cfg.aufbau || [] };
 }
 const IMPORT_MAX = 100;   // Zeilen pro Anfrage; die Seite schickt größere Listen in mehreren Paketen
 function importRow(r, COACH_SLUG, jetzt){
@@ -130,6 +130,7 @@ exports.handler = async (event) => {
       const cfg = Object.assign({}, alt, {
         key: (!alt.key || p.neu) ? crypto.randomBytes(24).toString("hex") : alt.key,
         filter: "filter" in p ? String(p.filter || "").trim().slice(0, 60) : (alt.filter ?? "webinar"),
+        tagwort: "tagwort" in p ? String(p.tagwort || "").trim().slice(0, 60) : (alt.tagwort ?? "Anmeldung"),
         seit: alt.seit || new Date().toISOString() });
       await ss.setJSON("config", cfg);
       return json(200, { ok: true, systeme: systemeInfo(cfg, event) });
