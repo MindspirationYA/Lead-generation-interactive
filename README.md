@@ -11,6 +11,15 @@ One Netlify site, one lead list.
 - Short path for women who wrote on paper (show at the end): `/workbook/?papier`, QR code: `/workbook/qr.html?papier`
 - Lead list for all: `/admin`
 
+## Check-in quiz
+
+- All wording lives in `config.js`: the 16 questions, the four patterns, the four areas, the weekly steps and the PDF texts.
+- Eight scenario questions decide the pattern. An answer marked `null` ("Nichts davon trifft es", "Ich sage ab") counts for no pattern.
+- If two or more patterns are level, one extra question appears and the visitor picks the sentence that fits her best. Her pick shows in `/admin` as the last answer.
+- The results page offers a personal PDF (3 pages: her pattern, her four areas with the anchor exercise, her three steps with the call invitation). It is built in her browser, nothing is uploaded.
+- The call button on the results page and in the PDF uses the `url` of the call offer in `config.js` (`offers`). Change it there.
+- After changing questions, raise `storageVersion` in `config.js` so half-finished answers from the old version are dropped.
+
 ## Deploy
 
 This replaces the quiz repo. Upload the contents of this folder to the same GitHub repo (index.html at the top level, the `adventskalender` folder next to it). Netlify redeploys on its own. The environment variables stay the same:

@@ -77,19 +77,13 @@ window.ICA = {
 
   /* ---------- Offers at the bottom of every results page ----------
      enabled:false hides one. An empty url hides one too.
-     When the webinar link exists, paste it into url and it appears. */
+     Above the offers, the results page shows the invitation of the person's pattern (patterns.X.invite). */
   offers: {
     heading: "Wie es weitergehen kann",
     items: [
       { id: "call", enabled: true, title: "Kostenloser Wegweiser-Call",
         body: "Wir schauen uns gemeinsam dein Ergebnis an und klären, was dir jetzt wirklich hilft. Kostenlos und unverbindlich.",
-        button: "Wegweiser-Call buchen", url: "https://calendly.com/yaaaaaassi/wegweiser-call" },
-      { id: "community", enabled: true, title: "Die Community",
-        body: "Du musst diesen Weg nicht allein gehen. Persönliche Impulse und Sprachnachrichten von mir, zusammen mit Frauen, die genau wissen, wie sich das anfühlt.",
-        button: "Der Community beitreten", url: "https://www.mindspiration.co/bestellung" },
-      { id: "webinar", enabled: true, title: "Vision-Board-Webinar",
-        body: "Wir geben deinen Wünschen ein Bild und eine Richtung. Kostenlos und live mit mir.",
-        button: "Zum Webinar anmelden", url: "" }
+        button: "Wegweiser-Call buchen", url: "https://calendly.com/yaaaaaassi/wegweiser-call" }
     ]
   },
 
@@ -97,44 +91,76 @@ window.ICA = {
 
     /* =================================================================
        CHECK-IN: WAS HÄLT DICH GERADE ZURÜCK?
-       Four patterns taken from Yassi's own Advent calendar (door 9:
-       Stark sein, Für alle da sein, Funktionieren, Erinnerungen).
-       Six scenario questions decide the pattern (most picks wins).
+       Four patterns: Die Starke, Die Fürsorgliche, Die Funktionierende,
+       Die Festhaltende. They started in Yassi's Advent calendar (door 9)
+       and are sharpened with her three personas.
+       Eight scenario questions decide the pattern (most picks wins).
+       An answer marked null counts for no pattern.
+       If two or more patterns are level, one extra question (tie) decides.
        Eight statements score four areas from 0 to 100.
        ================================================================= */
     "check-in": {
       id: "check-in",
+      storageVersion: "v2",              // raise this when the questions change, so old saved answers are dropped
       title: "Was hält dich gerade zurück?",
       subtitle: "Ein kurzer, ehrlicher Check-in für Frauen, die ihr Leben verändern wollen.",
-      lede: "Beantworte 14 Fragen. Am Ende siehst du dein Muster, wie es um deinen Selbstwert, deine Grenzen, deine Energie und deine Richtung steht, und drei kleine Schritte für diese Woche.",
-      minutes: "Etwa 4 Minuten",
+      lede: "Beantworte 16 Fragen. Am Ende siehst du dein Muster, wie es um deinen Selbstwert, deine Grenzen, deine Energie und deine Richtung steht, und drei kleine Schritte für diese Woche.",
+      minutes: "Etwa 5 Minuten",
       privacy: "Ein Werkzeug zur Selbstreflexion, keine Diagnose.",
 
       patternKicker: "Dein Muster",
       overall: false,                    // no overall score: this is a pattern, not a grade
       lowestOrder: ["selbstwert", "grenzen", "energie", "richtung"],
-      patternOrder: ["S", "F", "U", "H"],   // tie-break when two patterns have the same number of picks
+      patternOrder: ["S", "F", "U", "H"],   // only used if the extra question was skipped
+
+      /* Extra question, shown only when two or more patterns are level. Only the sentences of those patterns appear. */
+      tie: {
+        part: "Eine letzte Frage",
+        q: "Welcher Satz trifft dich gerade am meisten?",
+        hint: "Wähl den Satz, der gerade am stärksten zu dir passt.",
+        opts: { S: "Ich muss es allein schaffen.", F: "Ich will niemanden enttäuschen.", U: "Ich funktioniere nur noch.", H: "Ein Teil von mir ist noch bei dem, was war." }
+      },
 
       patterns: {
         S: { name: "Die Starke", tag: "Du trägst alles. Meistens allein.",
-          body: "Du bist die, auf die sich alle verlassen können. Du regelst, organisierst und hältst durch, auch wenn es dir selbst nicht gut geht. Um Hilfe zu bitten fühlt sich für dich schnell wie Schwäche an. Dabei ist es oft der mutigste Schritt.",
+          body: "Du bist die, auf die sich alle verlassen können. Du regelst, organisierst und hältst durch, auch wenn es dir selbst nicht gut geht. Nach außen wirkt es leicht. Wie viel es dich kostet, sieht kaum jemand.",
+          gave: "Du kannst dich auf dich verlassen. Das hat dich durch vieles getragen.",
+          cost: "Niemand weiß, wie es dir wirklich geht. Du weißt, was du kannst, aber nicht mehr, was du brauchst.",
+          sign: "„Alles gut“ ist deine Standardantwort. Hilfe anzunehmen fühlt sich wie Schwäche an.",
+          sentence: "Du darfst dich auch mal halten lassen.",
           footLabel: "Was dieses Muster schützt", foot: "Meist dein Bedürfnis nach Sicherheit: Wenn du alles selbst machst, kann dich niemand enttäuschen.",
           action: "Bitte diese Woche eine Person um eine Kleinigkeit, die du sonst selbst erledigen würdest. Nimm die Hilfe an, ohne dich dafür zu rechtfertigen.",
+          invite: "Du musst das hier nicht auch noch allein sortieren.",
           video: "", pdf: "" },
         F: { name: "Die Fürsorgliche", tag: "Für alle da. Nur nicht für dich.",
-          body: "Du spürst sofort, was andere brauchen, und gibst es ihnen gern. Harmonie ist dir wichtig, also schluckst du lieber etwas herunter, als Streit zu riskieren. Am Ende des Tages ist für dich selbst oft nichts mehr übrig.",
+          body: "Du spürst sofort, was andere brauchen, und gibst es ihnen gern. Du sagst selten Nein, weil du niemanden enttäuschen willst. Wenn dich jemand fragt, was du selbst brauchst, weißt du oft keine Antwort.",
+          gave: "Menschen fühlen sich bei dir gesehen. Du bist die, die auffängt.",
+          cost: "Deine Energie fließt zu anderen. Am Ende des Tages bleibt für dich nichts übrig.",
+          sign: "Du sagst Ja und merkst erst später, dass du Nein gemeint hast.",
+          sentence: "Heute darfst du zuerst bei dir nachfragen.",
           footLabel: "Was dieses Muster schützt", foot: "Meist dein Bedürfnis nach Verbindung: Wenn alle zufrieden sind, fühlst du dich sicher und gemocht.",
           action: "Frag dich diese Woche vor jedem Ja: Will ich das wirklich? Sag mindestens einmal Nein, ohne es zu erklären.",
+          invite: "Ein Gespräch, in dem es einmal nur um dich geht.",
           video: "", pdf: "" },
         U: { name: "Die Funktionierende", tag: "Hauptsache, es läuft. Wie es dir geht, kommt später.",
-          body: "Du hast gelernt, einfach weiterzumachen. Der Alltag läuft, die To-do-Liste wird abgearbeitet und nach außen wirkt alles im Griff. Was du fühlst, schiebst du auf später. Nur kommt dieses Später selten.",
+          body: "Von außen läuft alles. Du stehst auf, erledigst, machst weiter. Von innen fühlt es sich an, als würdest du dein Leben abarbeiten, statt es zu leben. Was du fühlst, schiebst du auf später.",
+          gave: "Du hast weitergemacht, als es schwer war. Das hat dich getragen.",
+          cost: "Du spürst dich kaum noch. Die Tage gleichen sich, und du bist nicht richtig Teil davon.",
+          sign: "Auf „Wie geht es dir?“ weißt du selbst keine genaue Antwort.",
+          sentence: "Du darfst langsamer werden. Es geht trotzdem weiter.",
           footLabel: "Was dieses Muster schützt", foot: "Meist dein Bedürfnis nach Kontrolle: Solange alles läuft, musst du nicht spüren, was gerade schwer ist.",
           action: "Stell dir diese Woche dreimal am Tag einen Wecker und frag dich nur: Wie geht es mir gerade wirklich? Ein Wort als Antwort reicht.",
+          invite: "Eine halbe Stunde anhalten und schauen, wie es dir wirklich geht.",
           video: "", pdf: "" },
         H: { name: "Die Festhaltende", tag: "Ein Teil von dir ist noch bei dem, was war.",
-          body: "Deine Gedanken kreisen oft um das, was passiert ist, oder um das, was hätte sein können. Das ist kein Fehler. Es zeigt, wie viel dir etwas bedeutet hat. Nur bleibt dadurch wenig Platz für das, was jetzt kommen darf.",
+          body: "Etwas ist zu Ende gegangen: eine Beziehung, ein Job, eine Zeit in deinem Leben. Deine Gedanken kreisen um das, was war, oder um das, was hätte sein können. Für das Jetzt und für das, was kommt, bleibt wenig Platz.",
+          gave: "Du kannst dich tief verbinden. Was dir wichtig ist, gibst du nicht leichtfertig auf.",
+          cost: "Du lebst mehr im Gestern als im Heute. Eine eigene Zukunft kannst du dir gerade schwer vorstellen.",
+          sign: "In stillen Momenten bist du mit den Gedanken bei früher. Allein zu sein fällt dir schwer.",
+          sentence: "Du musst die Erinnerungen nicht wegwerfen. Du darfst sie leiser stellen.",
           footLabel: "Was dieses Muster schützt", foot: "Meist dein Bedürfnis nach Halt: Das Bekannte fühlt sich sicherer an als das Neue, auch wenn es wehtut.",
           action: "Schreib diese Woche einen Brief an das, was war. Du musst ihn nicht abschicken. Beende ihn mit einem Satz darüber, was du dir jetzt für dich wünschst.",
+          invite: "Lass uns anschauen, was war, damit wieder Platz für dich entsteht.",
           video: "", pdf: "" }
       },
 
@@ -171,41 +197,75 @@ window.ICA = {
       ],
 
       scenarioHint: "Wähl die Antwort, die deiner ersten Reaktion am nächsten kommt, nicht die, die du dir wünschst.",
+      scaleLead: "Wie sehr stimmt dieser Satz für dich?",
       scaleHint: "1 heißt: trifft gar nicht zu. 5 heißt: trifft voll zu.",
       scaleEnds: ["Trifft gar nicht zu", "Trifft voll zu"],
 
+      /* In a scenario, the second value says which pattern the answer counts for. null counts for none. */
       questions: [
         { type: "scenario", part: "Wie du reagierst", q: "Eine Freundin bittet dich spontan, ihr am Wochenende beim Umzug zu helfen. Du bist eigentlich völlig erschöpft. Was tust du?",
-          opts: [["Ich sage zu und organisiere am besten gleich den ganzen Umzug.", "S"], ["Ich sage zu, weil ich sie nicht enttäuschen will.", "F"], ["Ich sage zu, ohne groß darüber nachzudenken. Ist halt so.", "U"], ["Ich sage zu, bin mit dem Kopf aber ganz woanders.", "H"]] },
+          opts: [["Ich sage zu und nehme am besten gleich die Organisation in die Hand.", "S"], ["Ich sage zu, weil ich sie nicht enttäuschen will.", "F"], ["Ich sage zu, ohne groß darüber nachzudenken.", "U"], ["Ich sage ab, auch wenn es mir schwerfällt.", null], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Selbstwert", key: "selbstwert", q: "Ich mag die Frau, die ich gerade bin." },
         { type: "scenario", part: "Wie du reagierst", q: "Ein Abend, an dem nichts geplant ist. Was passiert meistens?",
-          opts: [["Ich erledige endlich die Dinge, die liegen geblieben sind.", "S"], ["Ich melde mich bei jemandem, der mich gerade braucht.", "F"], ["Ich scrolle oder schaue Serien, bis ich müde genug zum Schlafen bin.", "U"], ["Meine Gedanken wandern zu dem, was war, oder zu dem, was hätte sein können.", "H"]] },
+          opts: [["Ich erledige endlich die Dinge, die liegen geblieben sind.", "S"], ["Ich melde mich bei jemandem, der mich gerade brauchen könnte.", "F"], ["Ich scrolle oder schaue Serien, bis ich müde genug zum Schlafen bin.", "U"], ["Ich fühle mich unwohl, weil ich allein bin.", "H"], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Grenzen", key: "grenzen", q: "Ich kann Nein sagen, ohne mich danach schlecht zu fühlen." },
-        { type: "scenario", part: "Wie du reagierst", q: "Jemand fragt dich: Wie geht es dir wirklich? Was passiert in dir?",
-          opts: [["Ich sage: Alles gut, ich krieg das hin.", "S"], ["Ich lenke das Gespräch schnell auf die andere Person.", "F"], ["Ich merke, dass ich die Antwort selbst nicht genau weiß.", "U"], ["Sofort kommen die alten Themen hoch, über die ich eigentlich nicht mehr reden wollte.", "H"]] },
+        { type: "scenario", part: "Wie du reagierst", q: "Jemand fragt dich: „Wie geht es dir wirklich?“ Was passiert dann in dir?",
+          opts: [["Ich sage „Alles gut“, obwohl es nicht stimmt.", "S"], ["Ich frage schnell zurück, wie es ihr geht.", "F"], ["Ich merke, dass ich die Antwort selbst nicht genau weiß.", "U"], ["Sofort kommt hoch, was war.", "H"], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Energie", key: "energie", q: "Am Ende des Tages habe ich noch Kraft für mich selbst." },
         { type: "scenario", part: "Wie du reagierst", q: "Etwas geht schief, das dir wichtig war. Was machst du zuerst?",
-          opts: [["Ich kremple die Ärmel hoch und löse es allein.", "S"], ["Ich frage mich, ob ich jemanden enttäuscht habe.", "F"], ["Ich mache einfach weiter, als wäre nichts gewesen.", "U"], ["Ich spiele immer wieder durch, was ich hätte anders machen können.", "H"]] },
+          opts: [["Ich löse es allein, am besten bevor es jemand merkt.", "S"], ["Ich frage mich, ob ich jemanden enttäuscht habe.", "F"], ["Ich mache einfach weiter, als wäre nichts gewesen.", "U"], ["Ich spiele immer wieder durch, was ich hätte anders machen können.", "H"], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Richtung", key: "richtung", q: "Ich weiß, wie sich mein Leben in einem Jahr anfühlen soll." },
         { type: "scenario", part: "Wie du reagierst", q: "Du hast einen ganzen Tag nur für dich. Was fühlst du zuerst?",
-          opts: [["Unruhe. Ich könnte die Zeit doch sinnvoll nutzen.", "S"], ["Ein schlechtes Gewissen, weil mich vielleicht jemand braucht.", "F"], ["Leere. Ich weiß gar nicht mehr genau, was mir Freude macht.", "U"], ["Sehnsucht nach einem Menschen oder einer Zeit, die vorbei ist.", "H"]] },
-        { type: "scale", part: "Selbstwert", key: "selbstwert", q: "Mein Wert hängt nicht davon ab, wer in meinem Leben bleibt." },
-        { type: "scenario", part: "Wie du reagierst", q: "Wenn du an das nächste Jahr denkst, welcher Gedanke kommt zuerst?",
-          opts: [["Ich muss es einfach schaffen, egal wie.", "S"], ["Hauptsache, den anderen geht es gut.", "F"], ["Ehrlich gesagt denke ich nicht so weit. Erst mal den Alltag schaffen.", "U"], ["Ich wünschte, manches wäre wieder so wie früher.", "H"]] },
+          opts: [["Unruhe. Ich kann schwer einfach nichts tun.", "S"], ["Unsicherheit, ob ich mir das einfach nehmen darf.", "F"], ["Leere. Ich weiß gar nicht mehr genau, was mir Freude macht.", "U"], ["Sehnsucht nach einem Menschen oder einer Zeit, die vorbei ist.", "H"], ["Vorfreude. Ich weiß, was ich mit dem Tag mache.", null], ["Nichts davon trifft es.", null]] },
+        { type: "scale", part: "Selbstwert", key: "selbstwert", q: "Ich fühle mich wertvoll, auch wenn sich jemand von mir abwendet." },
+        { type: "scenario", part: "Wie du reagierst", q: "Du stehst vor einer Entscheidung, die nur dich betrifft. Was passiert?",
+          opts: [["Ich entscheide schnell und allein. Rat hole ich mir nicht.", "S"], ["Ich überlege zuerst, was die anderen davon halten.", "F"], ["Ich schiebe sie auf. Es läuft ja auch so.", "U"], ["Ich bleibe bei dem, was ich kenne, auch wenn es mich nicht glücklich macht.", "H"], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Grenzen", key: "grenzen", q: "Ich nehme mir Zeit für mich, auch wenn andere gerade etwas von mir wollen." },
-        { type: "scale", part: "Energie", key: "energie", q: "Ich schlafe gut und wache meistens erholt auf." },
-        { type: "scale", part: "Richtung", key: "richtung", q: "Ich tue jede Woche etwas, das mich meinem Ziel ein Stück näherbringt." }
+        { type: "scenario", part: "Wie du reagierst", q: "Es ist Sonntagabend. Was geht dir durch den Kopf?",
+          opts: [["Die Liste für die Woche. Ich plane schon alles durch.", "S"], ["Wem ich diese Woche was versprochen habe.", "F"], ["Nichts Besonderes. Die nächste Woche wird wie die letzte.", "U"], ["Wie es früher war, als ich sonntags nicht allein war.", "H"], ["Nichts davon trifft es.", null]] },
+        { type: "scale", part: "Energie", key: "energie", q: "Es gibt Dinge in meinem Alltag, die mir Kraft geben." },
+        { type: "scenario", part: "Wie du reagierst", q: "Wenn du an das nächste Jahr denkst, welcher Gedanke kommt zuerst?",
+          opts: [["Das schaffe ich schon, wie immer allein.", "S"], ["Ich denke zuerst daran, was die anderen von mir brauchen.", "F"], ["So weit denke ich gerade nicht. Erst mal den Alltag schaffen.", "U"], ["Ich wünschte, manches wäre wieder so wie früher.", "H"], ["Neugier. Ich habe Lust auf das, was kommt.", null], ["Nichts davon trifft es.", null]] },
+        { type: "scale", part: "Richtung", key: "richtung", q: "Ich treffe Entscheidungen danach, was mir wichtig ist." }
       ],
 
       results: {
+        patternTitle: "Dein Muster im Alltag",
+        gaveLabel: "Was es dir gegeben hat",
+        costLabel: "Was es dich kostet",
+        signLabel: "Woran du es erkennst",
         actionsTitle: "Drei kleine Schritte für diese Woche",
         actionsLead: "Bewusst klein gehalten. Such dir einen aus oder mach alle drei.",
         note: "Veränderung beginnt selten mit dem großen Wurf. Sie beginnt mit einem ehrlichen Blick auf dich selbst. Den hast du gerade gemacht.",
         care: "Wenn beim Beantworten etwas Schweres hochgekommen ist, bleib damit nicht allein. Sprich mit einem Menschen, dem du vertraust, oder hol dir professionelle Unterstützung.",
         videoTitle: "Eine Nachricht von mir zu deinem Muster",
-        pdfTitle: "Dein Begleiter",
-        pdfBody: "",
-        pdfButton: "Herunterladen"
+        pdfTitle: "Dein Begleiter zum Mitnehmen",
+        pdfBody: "Dein Muster, deine vier Bereiche und deine Schritte auf drei Seiten. Zum Ausdrucken und Ausfüllen.",
+        pdfButton: "Als PDF herunterladen",
+        pdfWait: "Einen Moment",
+        pdfDone: "Dein PDF findest du in deinen Downloads.",
+        pdfFail: "Das PDF geht hier leider nicht. Kopier dir dein Ergebnis einfach als Text."
+      },
+
+      /* The personal PDF (3 pages). It is built in the visitor's browser from her own result. */
+      pdf: {
+        file: "mein-check-in.pdf",
+        footer: "mindspiration.co",
+        kicker: "Dein Check-in",
+        kickerName: "Dein Check-in, {name}",
+        page1: "Wer du gerade bist",
+        page2: "Wo du gerade stehst",
+        page3: "Was du jetzt tun kannst",
+        sentenceLabel: "Ein Satz für dich",
+        anchorTitle: "Dein Anker",
+        anchorLead: "Drei kurze Fragen. Aus deinen Antworten entsteht eine Frage, die du dir vor jeder Entscheidung stellen kannst.",
+        anchorQuestions: ["Was hat mir in letzter Zeit gutgetan?", "Wovon möchte ich weniger?", "Wovon möchte ich mehr?"],
+        anchorResult: "Meine Frage vor einer Entscheidung: Bringt mich das näher an mehr",
+        when: "Wann mache ich das?",
+        callTitle: "Kostenloser Wegweiser-Call",
+        callBody: "Wir schauen uns gemeinsam dein Ergebnis an und klären, was dir jetzt wirklich hilft. Kostenlos und unverbindlich.",
+        callButton: "Wegweiser-Call buchen",
+        greeting: ["Fühl dich gedrückt,", "deine Yassi"]
       }
     }
   }

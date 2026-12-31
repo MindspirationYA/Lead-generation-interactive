@@ -59,6 +59,7 @@ body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-in
 .q{padding-top:26px; padding-bottom:40px}
 .q .part{font-size:13px; color:var(--gold); margin:0 0 10px; font-weight:500}
 .q h2{font-family:var(--serif); font-weight:700; font-size:clamp(28px,7.4vw,36px); line-height:1.12; margin:0 0 10px}
+.q .qlead{font-size:15px; color:var(--muted); margin:0 0 8px}
 .q .hint{color:var(--muted); font-size:15px; margin:0 0 24px}
 .opts{display:grid; gap:10px}
 .opt{display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--rule); border-radius:14px; padding:16px 18px; font-size:16px; line-height:1.45; cursor:pointer; transition:border-color .15s, background .15s}
@@ -132,6 +133,12 @@ section.block .lead{color:var(--muted); margin:0 0 22px}
 .pdf{background:var(--sand); border-radius:14px; padding:20px; margin-top:6px}
 .pdf b{font-family:var(--serif); font-size:22px; font-weight:600; display:block}
 .pdf p{margin:4px 0 14px; color:var(--muted); font-size:15px}
+.detail{margin:0}
+.detail dt{font-size:13px; color:var(--gold); font-weight:500; margin:18px 0 4px}
+.detail dt:first-child{margin-top:0}
+.detail dd{margin:0}
+.pdf-status{margin:12px 0 0 !important; font-size:14px; min-height:1em}
+.cta .invite{font-family:var(--accent); font-style:italic; font-weight:500; font-size:25px; line-height:1.3; color:var(--gold-lt); margin:0 0 14px}
 .care{background:var(--sand); border-radius:14px; padding:18px 20px; font-size:15px; color:var(--muted); margin:30px 0 0}
 .cta{margin-top:42px; padding:40px 0 48px}
 .cta h3{font-family:var(--serif); font-weight:700; font-size:32px; line-height:1.1; margin:0 0 12px}
@@ -181,7 +188,7 @@ function currentId(){
 let A, KEY, state;
 function load(){
   A = C.assessments[currentId()];
-  KEY = `ica-${C.coach.slug}-${A.id}-v1`;
+  KEY = `ica-${C.coach.slug}-${A.id}-${A.storageVersion || "v1"}`;
   state = { step:-1, answers:{}, submitted:false, branch:null };
   try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.answers) state = s; } catch(e){}
   document.title = `${A.title} | ${C.coach.name}`;
@@ -200,7 +207,7 @@ function render(){
   window.scrollTo(0,0);
   if (state.step < 0) return renderIntro();
   if (state.step < N()) return renderQuestion();
-  if (state.step === N()) return renderGate();
+  if (state.step === N()) return needTie() ? renderTie() : renderGate();
   renderResults();
 }
 
@@ -262,7 +269,7 @@ function renderQuestion(){
     <div class="topbar"><button class="back" id="back">${esc(U.back)}</button><span>${i+1} ${esc(U.of)} ${total}</span></div>
     <div class="track"><div class="fill" style="width:${Math.round(i/total*100)}%"></div></div>
   </div></div>
-  <div class="wrap q"><p class="part">${esc(q.part||"")}</p><h2>${esc(q.q)}</h2>${body}</div>`;
+  <div class="wrap q"><p class="part">${esc(q.part||"")}</p>${q.type === "scale" && (q.lead || A.scaleLead) ? `<p class="qlead">${esc(q.lead || A.scaleLead)}</p>` : ""}<h2>${esc(q.q)}</h2>${body}</div>`;
   requestAnimationFrame(() => { const f = app.querySelector(".fill"); if (f) f.style.width = Math.round((i+1)/total*98) + "%"; });
   document.getElementById("back").onclick = () => { state.step = i-1; save(); render(); };
   app.querySelectorAll(".opt").forEach(b => b.onclick = () => {
@@ -283,15 +290,45 @@ function renderQuestion(){
   if (fin) fin.onclick = () => { if (answered(i)) { state.step = i+1; save(); render(); } };
 }
 
+/* ---------- extra question when patterns are level ---------- */
+/* Patterns with the most picks, in patternOrder. One entry = clear result. Several = the person chooses with A.tie. */
+function countPicks(){
+  const picks = {}; Object.keys(A.patterns).forEach(k => picks[k] = 0);
+  Q().forEach(q => { const a = state.answers[q.i]; if (a !== undefined && q.type === "scenario"){ const k = q.opts[a][1]; if (k in picks) picks[k]++; } });
+  return picks;
+}
+function leaders(picks){
+  const order = A.patternOrder || Object.keys(A.patterns), max = Math.max(...order.map(k => picks[k]));
+  return order.filter(k => picks[k] === max);
+}
+function needTie(){
+  if (!A.tie || typeof A.profile === "function") return false;
+  const c = leaders(countPicks());
+  return c.length > 1 && !c.includes(state.tie);
+}
+function renderTie(){
+  const c = leaders(countPicks()), X = A.tie;
+  app.innerHTML = `
+  <div class="top"><div class="wrap">
+    <div class="topbar"><button class="back" id="back">${esc(U.back)}</button><span>${esc(U.almost)}</span></div>
+    <div class="track"><div class="fill" style="width:98%"></div></div>
+  </div></div>
+  <div class="wrap q"><p class="part">${esc(X.part||"")}</p><h2>${esc(X.q)}</h2>
+    <p class="hint">${esc(X.hint||"")}</p><div class="opts">${c.map(k => `<button class="opt" data-k="${k}" aria-pressed="false">${esc(X.opts[k])}</button>`).join("")}</div></div>`;
+  document.getElementById("back").onclick = () => { state.step = N()-1; save(); render(); };
+  app.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    b.setAttribute("aria-pressed", "true"); state.tie = b.dataset.k; save();
+    setTimeout(render, 220);
+  });
+}
+
 /* ---------- scoring ---------- */
 function score(){
-  const sums = {}, picks = {};
-  Object.keys(A.patterns).forEach(k => picks[k] = 0);
+  const sums = {}, picks = countPicks();
   Object.keys(A.dimensions).forEach(k => sums[k] = []);
   const push = (k, v, max) => { if (sums[k]) sums[k].push(Math.round((v-1)/(max-1)*100)); };
   Q().forEach(q => {
     const a = state.answers[q.i]; if (a === undefined) return;
-    if (q.type === "scenario") picks[q.opts[a][1]]++;
     if (q.type === "scale"){ const max = q.max||5; push(q.key, a, max); if (q.also) push(q.also.key, q.also.reverse ? (max+1-a) : a, max); }
     if (q.type === "grid") Object.entries(a).forEach(([k,v]) => push(k, v, q.max||5));
   });
@@ -306,7 +343,8 @@ function score(){
   const s = { dims, picks, overall, branch: state.branch, low: ranked[0] && ranked[0][0], next: ranked[1] && ranked[1][0] };
   if (typeof A.profile === "function") s.pattern = A.profile(s);
   else {
-    s.pattern = A.patternOrder.reduce((best,k) => picks[k] > picks[best] ? k : best, A.patternOrder[0]);
+    const c = leaders(picks);
+    s.pattern = c.includes(state.tie) ? state.tie : c[0];
     if (A.forcePattern && picks[A.forcePattern.key] >= A.forcePattern.min) s.pattern = A.forcePattern.key;
   }
   return s;
@@ -338,7 +376,7 @@ function readableAnswers(){
     else if (q.type === "scale") out = a ?? null;
     else { out = {}; Object.entries(a||{}).forEach(([k,v]) => out[A.dimensions[k].label] = v); }
     return { n:i+1, part:q.part||"", question:q.q, answer:out };
-  });
+  }).concat(A.tie && state.tie && leaders(countPicks()).length > 1 ? [{ n:N()+1, part:A.tie.part||"", question:A.tie.q, answer:A.tie.opts[state.tie] }] : []);
 }
 
 /* ---------- gate ---------- */
@@ -461,17 +499,24 @@ function renderResults(){
   </div></div>
   <div class="wrap">
     ${video ? `<section class="block"><h3>${esc(R.videoTitle)}</h3><div class="video"><iframe src="${esc(video)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(P.name)}"></iframe></div></section>` : ""}
+    ${P.gave || P.cost || P.sign ? `<section class="block">
+      <h3>${esc(R.patternTitle || "")}</h3>
+      <dl class="detail">${[["gave", R.gaveLabel], ["cost", R.costLabel], ["sign", R.signLabel]].filter(x => P[x[0]]).map(x => `<dt>${esc(x[1]||"")}</dt><dd>${esc(P[x[0]])}</dd>`).join("")}</dl>
+      ${P.sentence ? `<p class="quote">${esc(P.sentence)}</p>` : ""}
+    </section>` : ""}
     <section class="block">
       <h3>${esc(R.actionsTitle)}</h3><p class="lead">${esc(R.actionsLead)}</p>
       <ol class="actions">${acts.map(a => `<li><span class="why">${esc(a.why)}</span><span class="do">${esc(a.action)}</span></li>`).join("")}</ol>
       ${R.note ? `<p class="quote">${esc(R.note)}</p>` : ""}
     </section>
     ${groupsHtml}
-    ${fileUrl(P.pdf) ? `<section class="block"><div class="pdf"><b>${esc(R.pdfTitle)}</b><p>${esc(R.pdfBody)}</p><a class="btn" href="${esc(fileUrl(P.pdf))}" target="_blank" rel="noopener">${esc(R.pdfButton)}</a></div></section>` : ""}
+    ${A.pdf ? `<section class="block"><div class="pdf"><b>${esc(R.pdfTitle)}</b><p>${esc(R.pdfBody)}</p><button class="btn" id="pdf">${esc(R.pdfButton)}</button><p class="pdf-status" id="pdf-status" role="status"></p></div></section>`
+      : fileUrl(P.pdf) ? `<section class="block"><div class="pdf"><b>${esc(R.pdfTitle)}</b><p>${esc(R.pdfBody)}</p><a class="btn" href="${esc(fileUrl(P.pdf))}" target="_blank" rel="noopener">${esc(R.pdfButton)}</a></div></section>` : ""}
     <p class="care">${esc(R.care)}</p>
   </div>
   <div class="cta dark"><div class="wrap">
     <h3>${esc(C.offers.heading)}</h3>
+    ${P.invite ? `<p class="invite">${esc(P.invite)}</p>` : ""}
     <p>${esc(C.coach.programLine)}</p>
     ${offers.map(o => `<div class="step"><b>${esc(o.title)}</b><span>${esc(o.body)}</span>${o.code ? `<div class="code">${esc(o.code)}</div><br>` : ""}<a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.button)}</a></div>`).join("")}
     <div class="tools">
@@ -482,6 +527,23 @@ function renderResults(){
   </div></div>`;
   requestAnimationFrame(() => setTimeout(() => app.querySelectorAll(".bar i").forEach(i => i.style.width = i.dataset.w + "%"), 60));
   document.getElementById("again").onclick = () => { state = { step:0, answers:{}, submitted:false, branch:null }; save(); render(); };
+  const pb = document.getElementById("pdf");
+  if (pb) pb.onclick = async () => {
+    const st = document.getElementById("pdf-status"), label = pb.textContent;
+    pb.disabled = true; pb.textContent = R.pdfWait || U.wait;
+    try {
+      const blob = await pdfBlob(await pdfPages(s, acts, L, offers[0])), name = A.pdf.file || "ergebnis.pdf";
+      pb.disabled = false; pb.textContent = label;
+      const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+      const file = new File([blob], name, { type:"application/pdf" });
+      if (apple && navigator.canShare && navigator.canShare({ files:[file] })){
+        try { await navigator.share({ files:[file] }); return; } catch(e){ if (e && e.name === "AbortError") return; }
+      }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      st.textContent = R.pdfDone || "";
+    } catch(e){ pb.disabled = false; pb.textContent = label; st.textContent = R.pdfFail || ""; }
+  };
   document.getElementById("copy").onclick = async () => {
     const bars = Object.keys(D).filter(k => s.dims[k] !== null).map(k => `${D[k].label} ${s.dims[k]}/100`).join(", ");
     const text = `${T("copyText", { title: A.title, name: P.name })} ${bars}.\n\n${U.copySteps}\n` + acts.map((a,k) => `${k+1}. ${a.action}`).join("\n");
@@ -489,6 +551,127 @@ function renderResults(){
     catch(e){ const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); toast(U.copied); } catch(_){ toast(U.copyFail); } t.remove(); }
   };
 }
+/* ---------- personal PDF ----------
+   Built in the browser from the person's own result. Every word comes from config.js (A.pdf, the pattern, the areas).
+   pdfPages draws A4 pages on canvases, pdfBlob wraps them into a PDF with one clickable link (the call button). */
+async function pdfPages(s, acts, L, offer){
+  const X = A.pdf, P = A.patterns[s.pattern], R = A.results, D = A.dimensions;
+  const FS = '"Archivo Narrow", "Arial Narrow", Arial, sans-serif', FT = 'Montserrat, Arial, sans-serif', FA = '"Cormorant Garamond", Georgia, serif';
+  if (document.fonts) await Promise.race([Promise.all([`700 40px ${FS}`,`600 40px ${FS}`,`400 26px ${FT}`,`500 26px ${FT}`,`600 26px ${FT}`,`italic 500 40px ${FA}`].map(f => document.fonts.load(f))).catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
+  const W = 1240, H = 1754, M = 120, B = W - 2*M, pages = [];
+  const INK = "#4a4436", MUTED = "#6f6753", RULE = "#d3cbb6", GOLD = "#9a7b43", NIGHT = "#2f4652", LIGHT = "#fbf7ec", GOLDLT = "#f3e3bb", TANNE = "#3f5c4a", RUST = "#9c3f3a";
+  let c, y, link = null;
+  const page = title => {
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; c = cv.getContext("2d");
+    c.fillStyle = "#f9f8f4"; c.fillRect(0,0,W,H); c.textBaseline = "alphabetic"; c.textAlign = "left";
+    c.fillStyle = GOLD; c.font = `italic 500 38px ${FA}`; c.fillText(C.coach.name, M, 118);
+    c.fillStyle = MUTED; c.font = `400 20px ${FT}`; c.textAlign = "right"; c.fillText(L.name && X.kickerName ? X.kickerName.replace("{name}", L.name) : (X.kicker || ""), W - M, 114);
+    c.textAlign = "center"; c.fillText(`${X.footer || ""}${X.footer ? "  ·  " : ""}${pages.length + 1}`, W/2, H - 64); c.textAlign = "left";
+    c.fillStyle = RULE; c.fillRect(M, 142, B, 2);
+    pages.push(cv); y = 236;
+    c.fillStyle = GOLD; c.font = `600 22px ${FT}`; c.fillText(String(title || "").toUpperCase().split("").join("\u200a"), M, y);
+  };
+  const lines = (text, font, width) => {
+    c.font = font; const out = [];
+    for (const para of String(text).split("\n")){
+      let z = "";
+      for (const word of para.split(/\s+/)){
+        const t = z ? z + " " + word : word;
+        if (z && c.measureText(t).width > width){ out.push(z); z = word; } else z = t;
+      }
+      out.push(z);
+    }
+    return out;
+  };
+  const text = (t, font, color, lh, x = M, width = B) => { const ls = lines(t, font, width); c.fillStyle = color; c.font = font; ls.forEach(z => { y += lh; c.fillText(z, x, y); }); };
+  const label = (t, x = M) => { y += 34; c.fillStyle = GOLD; c.font = `600 21px ${FT}`; c.fillText(t, x, y); };
+  const rule = (x, yy, w) => { c.fillStyle = RULE; c.fillRect(x, yy, w, 2); };
+
+  /* page 1: the pattern */
+  page(X.page1);
+  y += 22; text(P.name, `700 104px ${FS}`, NIGHT, 104);
+  y += 4; text(P.tag, `italic 500 42px ${FA}`, TANNE, 54);
+  y += 26; text(P.body, `400 27px ${FT}`, INK, 43);
+  [["gave", R.gaveLabel], ["cost", R.costLabel], ["sign", R.signLabel]].forEach(x => { if (!P[x[0]]) return; y += 26; label(x[1] || ""); y += 2; text(P[x[0]], `400 27px ${FT}`, INK, 43); });
+  if (P.sentence){
+    const f = `italic 500 54px ${FA}`, ls = lines(P.sentence, f, B - 140), h = 150 + ls.length * 68;
+    y = Math.max(y + 70, H - 190 - h);
+    c.fillStyle = NIGHT; c.beginPath(); c.roundRect(M, y, B, h, 28); c.fill();
+    c.fillStyle = GOLDLT; c.font = `500 21px ${FT}`; c.fillText(X.sentenceLabel || "", M + 70, y + 74);
+    c.fillStyle = LIGHT; c.font = f; ls.forEach((z, i) => c.fillText(z, M + 70, y + 150 + i * 68));
+  }
+
+  /* page 2: the areas and the anchor */
+  page(X.page2);
+  y += 18;
+  A.groups.forEach(g => {
+    Object.keys(D).filter(k => D[k].group === g.id && s.dims[k] !== null).forEach(k => {
+      const v = s.dims[k], [lvl, lab] = level(v, g, D[k]), low = g.lowIsBad !== false && lvl === "low";
+      y += 62; c.fillStyle = NIGHT; c.font = `600 36px ${FS}`; c.fillText(D[k].label, M, y);
+      c.fillStyle = MUTED; c.font = `400 22px ${FT}`; c.textAlign = "right"; c.fillText(lab, W - M, y); c.textAlign = "left";
+      y += 20; c.fillStyle = "#e4ddca"; c.beginPath(); c.roundRect(M, y, B, 14, 7); c.fill();
+      c.fillStyle = low ? RUST : "#b8975a"; c.beginPath(); c.roundRect(M, y, B * Math.max(v, 4) / 100, 14, 7); c.fill();
+      y += 12; if (D[k].notes && D[k].notes[lvl]) text(D[k].notes[lvl], `400 23px ${FT}`, MUTED, 36);
+    });
+  });
+  y += 84; c.fillStyle = NIGHT; c.font = `700 52px ${FS}`; c.fillText(X.anchorTitle || "", M, y);
+  y += 8; text(X.anchorLead || "", `400 24px ${FT}`, INK, 38);
+  (X.anchorQuestions || []).forEach(q => { y += 22; text(q, `500 25px ${FT}`, INK, 38); y += 56; rule(M, y, B); y += 54; rule(M, y, B); });
+  if (X.anchorResult){ y += 30; text(X.anchorResult, `500 25px ${FT}`, NIGHT, 38); y += 56; rule(M, y, B); }
+
+  /* page 3: the steps and the invitation */
+  page(X.page3);
+  y += 22; text(R.actionsTitle, `700 58px ${FS}`, NIGHT, 62);
+  y += 6; text(R.actionsLead || "", `400 24px ${FT}`, MUTED, 38);
+  y += 14;
+  acts.forEach((a, i) => {
+    y += 30; rule(M, y, B);
+    const top = y;
+    c.fillStyle = "#b8975a"; c.font = `italic 500 66px ${FA}`; c.fillText(String(i + 1), M, top + 74);
+    y += 8; label(a.why, M + 84); y += 2; text(a.action, `500 26px ${FT}`, INK, 40, M + 84, B - 84);
+    y += 52; c.fillStyle = MUTED; c.font = `400 22px ${FT}`; c.fillText(X.when || "", M + 84, y);
+    const w = c.measureText(X.when || "").width; rule(M + 84 + w + 18, y + 4, B - 84 - w - 18);
+  });
+  if (offer && offer.url){
+    const f = `italic 500 42px ${FA}`, inv = P.invite ? lines(P.invite, f, B - 140) : [], body = lines(X.callBody || "", `400 24px ${FT}`, B - 140);
+    const KH = 72, h = 46 + inv.length * 52 + 58 + body.length * 36 + 40 + KH + 52;
+    y = Math.min(Math.max(y + 46, H - 190 - h), H - 112 - h);
+    c.fillStyle = NIGHT; c.beginPath(); c.roundRect(M, y, B, h, 28); c.fill();
+    link = { page: pages.length - 1, x: M, y, w: B, h, url: offer.url + (offer.url.includes("?") ? "&" : "?") + "utm_source=check-in-pdf" };
+    let yy = y + 46; c.fillStyle = GOLDLT; c.font = f; inv.forEach(z => { yy += 52; c.fillText(z, M + 70, yy); });
+    yy += 58; c.fillStyle = LIGHT; c.font = `700 40px ${FS}`; c.fillText(X.callTitle || "", M + 70, yy);
+    yy += 6; c.fillStyle = "#e3e8e6"; c.font = `400 24px ${FT}`; body.forEach(z => { yy += 36; c.fillText(z, M + 70, yy); });
+    yy += 40; c.font = `600 25px ${FT}`; const kb = c.measureText(X.callButton || "").width + 90;
+    c.fillStyle = GOLDLT; c.beginPath(); c.roundRect(M + 70, yy, kb, KH, KH/2); c.fill();
+    c.fillStyle = NIGHT; c.fillText(X.callButton || "", M + 70 + 45, yy + KH/2 + 9);
+    if (X.greeting){ c.fillStyle = GOLDLT; c.font = `italic 500 34px ${FA}`; c.textAlign = "right"; X.greeting.forEach((z, i) => c.fillText(z, W - M - 70, yy + 30 + i * 40)); c.textAlign = "left"; }
+    y += h;
+  }
+  pages.link = link;
+  return pages;
+}
+async function pdfBlob(pages){
+  const W = pages[0].width, H = pages[0].height, link = pages.link;
+  const imgs = await Promise.all(pages.map(p => new Promise((ok, no) => p.toBlob(b => b ? b.arrayBuffer().then(x => ok(new Uint8Array(x)), no) : no(new Error("toBlob")), "image/jpeg", .92))));
+  const enc = new TextEncoder(), parts = [], pos = []; let len = 0;
+  const add = x => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, ...x) => { pos[n] = len; add(`${n} 0 obj\n`); x.forEach(add); add("\nendobj\n"); };
+  add("%PDF-1.4\n");
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, `<< /Type /Pages /Count ${imgs.length} /Kids [${imgs.map((_,i) => `${3+i*3} 0 R`).join(" ")}] >>`);
+  imgs.forEach((b, i) => {
+    const n = 3+i*3, draw = "q 595 0 0 842 0 0 cm /B Do Q", f = 595 / W;
+    const annot = link && link.page === i
+      ? ` /Annots [ << /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [${(link.x*f).toFixed(1)} ${(842 - (link.y+link.h)*f).toFixed(1)} ${((link.x+link.w)*f).toFixed(1)} ${(842 - link.y*f).toFixed(1)}] /A << /S /URI /URI (${link.url.replace(/[\\()]/g, "\\$&")}) >> >> ]` : "";
+    obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /B ${n+2} 0 R >> >> /Contents ${n+1} 0 R${annot} >>`);
+    obj(n+1, `<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`);
+    obj(n+2, `<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${b.length} >>\nstream\n`, b, "\nendstream");
+  });
+  const start = len, count = pos.length;
+  add(`xref\n0 ${count}\n0000000000 65535 f \n` + pos.slice(1).map(p => String(p).padStart(10,"0") + " 00000 n \n").join("") + `trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`);
+  return new Blob(parts, { type:"application/pdf" });
+}
+
 function toast(m){ const t = document.getElementById("toast"); t.textContent = m; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1800); }
 
 if (C.lang) document.documentElement.lang = C.lang;
