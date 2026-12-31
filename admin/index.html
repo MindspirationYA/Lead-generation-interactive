@@ -718,6 +718,7 @@ async function openSysteme(){
       ${(y.letzte || []).length ? `<div class="kv" style="grid-template-columns:110px 1fr">${y.letzte.map(m => `<span>${esc(fmt(m.at))}</span><span>${esc([m.funnel && "Funnel: " + m.funnel, m.seite && "Seite: " + m.seite, (m.tags || []).length && "Tag: " + m.tags.join(", ")].filter(Boolean).join(" · ") || "ohne Funnel-Angabe")}<br><b>${esc(m.ergebnis)}</b></span>`).join("")}</div>`
         : `<p class="sys-note">Noch keine. Sobald systeme.io die erste Anmeldung schickt, steht sie hier.</p>`}
       <p class="sys-note" style="margin-top:14px">Jede Anmeldung über ein Formular in systeme.io kommt in deine Liste, mit dem Namen des Funnels als Herkunft. Hier stehen keine Namen und E-Mail-Adressen, nur woher die Meldung kam und was damit passiert ist. Die Einwilligung dieser Frauen liegt bei systeme.io.</p>
+      ${(y.aufbau || []).length ? `<details style="margin-top:6px"><summary class="sys-note" style="cursor:pointer;margin:0">Technische Angaben zur letzten Meldung (ohne Namen und Adressen)</summary><p class="sys-note" style="overflow-wrap:anywhere;margin-top:6px">${y.aufbau.map(esc).join(", ")}</p></details>` : ""}
       <div class="acts"><button class="linkbtn" id="sysNeu">Neue Adresse erzeugen (die alte gilt dann nicht mehr)</button></div>
     </section>`;
   sheet.classList.add("on");

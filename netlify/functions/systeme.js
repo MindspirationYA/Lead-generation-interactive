@@ -26,7 +26,9 @@ function lesen(p){
   const contact = d.contact || d.customer || p.contact || p.customer || (d.email ? d : {});
   const step = d.funnel_step || d.funnelStep || p.funnel_step || {};
   const funnel = step.funnel || d.funnel || {};
-  const tags = [].concat(d.tag || [], contact.tags || []).map(t => text(t && (t.name || t))).filter(Boolean);
+  // 01.01.2027: Nur der Tag des Ereignisses selbst zählt. Die alten Tags der Kontaktin (contact.tags) sagen nichts
+  // darüber, wo sie sich gerade angemeldet hat, und haben zu falschen Herkünften geführt.
+  const tags = [].concat(d.tag || []).map(t => text(t && (t.name || t))).filter(Boolean);
   return {
     art: text(p && p.type), email: text(contact.email).toLowerCase().slice(0, 160),
     name: [feld(contact, "first_name", "firstname", "surname_first"), ""].join("").slice(0, 120),
@@ -34,6 +36,19 @@ function lesen(p){
     funnel: text(funnel.name).slice(0, 120), seite: text(step.name).slice(0, 120), tags,
     quelle: text(d.source_url || d.sourceURL || contact.source_url || contact.sourceURL).slice(0, 200)
   };
+}
+
+// Aufbau einer Meldung ohne Inhalte: nur die Namen der Felder (und die Kennungen der Kontaktfelder), damit sich
+// der Empfang an das echte Format von systeme.io anpassen lässt, ohne dass Namen oder Adressen gespeichert werden.
+function aufbau(o, pre, out, tiefe){
+  if (out.length >= 80 || tiefe > 6 || o == null || typeof o !== "object") return out;
+  if (Array.isArray(o)) { if (o.length) aufbau(o[0], pre + "[]", out, tiefe + 1); else out.push(pre + "[] (leer)"); return out; }
+  for (const k of Object.keys(o).slice(0, 40)) {
+    const v = o[k], weg = pre ? pre + "." + k : k;
+    if (v && typeof v === "object") aufbau(v, weg, out, tiefe + 1);
+    else out.push(weg + ((k === "slug" || k === "type") && typeof v === "string" ? "=" + v.slice(0, 40) : ""));
+  }
+  return out;
 }
 
 exports.handler = async (event) => {
@@ -59,7 +74,7 @@ exports.handler = async (event) => {
 
     let id = null;
     if (ergebnis === "übernommen") {
-      const herkunft = m.funnel || m.tags[0] || m.seite || (webinar ? "Webinar" : "systeme.io");
+      const herkunft = m.funnel || m.seite || m.tags[0] || (webinar ? "Webinar" : "systeme.io");
       const gesehen = getStore("systeme-gesehen");
       const merk = crypto.createHash("sha256").update(m.email + "|" + herkunft.toLowerCase()).digest("hex").slice(0, 40);
       const schon = await gesehen.get(merk, { type: "json" }).catch(() => null);
@@ -80,7 +95,7 @@ exports.handler = async (event) => {
     }
     // Für die Anzeige im Admin: die letzten fünf Meldungen, ohne Namen und E-Mail-Adressen
     const letzte = [{ at: new Date().toISOString(), art: m.art, funnel: m.funnel, seite: m.seite, tags: m.tags.slice(0, 5), ergebnis }].concat(cfg.letzte || []).slice(0, 5);
-    await cfgStore.setJSON("config", Object.assign({}, cfg, { letzte })).catch(() => {});
+    await cfgStore.setJSON("config", Object.assign({}, cfg, { letzte, aufbau: aufbau(p, "", [], 0) })).catch(() => {});
     return json(200, { ok: true, ergebnis, id });
   } catch (e) { return json(502, { error: "Could not save the signup", detail: String(e.message || e) }); }
 };

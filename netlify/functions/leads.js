@@ -69,7 +69,7 @@ function systemeInfo(cfg, event){
   if (!cfg || !cfg.key) return null;
   const h = event.headers || {};
   const basis = String(process.env.URL || `https://${h.host || h.Host || ""}`).replace(/\/$/, "");
-  return { url: `${basis}/.netlify/functions/systeme?key=${cfg.key}`, filter: cfg.filter ?? "webinar", seit: cfg.seit || null, letzte: cfg.letzte || [] };
+  return { url: `${basis}/.netlify/functions/systeme?key=${cfg.key}`, filter: cfg.filter ?? "webinar", seit: cfg.seit || null, letzte: cfg.letzte || [], aufbau: cfg.aufbau || [] };
 }
 const IMPORT_MAX = 100;   // Zeilen pro Anfrage; die Seite schickt größere Listen in mehreren Paketen
 function importRow(r, COACH_SLUG, jetzt){
