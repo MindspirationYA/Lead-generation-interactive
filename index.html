@@ -507,7 +507,7 @@ function renderResults(){
       <dl class="detail">${[["gave", R.gaveLabel], ["cost", R.costLabel], ["sign", R.signLabel]].filter(x => P[x[0]]).map(x => `<dt>${esc(x[1]||"")}</dt><dd>${esc(P[x[0]])}</dd>`).join("")}</dl>
       ${P.sentence ? `<p class="quote">${esc(P.sentence)}</p>` : ""}
     </section>` : ""}
-    ${R.inviteEarly && P.invite && offers[0] ? `<div class="early dark"><p>${esc(P.invite)}</p><span>${esc(offers[0].body)}</span><a class="btn" href="${esc(offers[0].url)}" target="_blank" rel="noopener">${esc(offers[0].button)}</a></div>` : ""}
+    ${R.inviteEarly && P.invite && offers[0] ? `<div class="early dark"><p>${esc(P.invite)}</p><span>${esc(P.inviteBody || offers[0].body)}</span><a class="btn" href="${esc(offers[0].url)}" target="_blank" rel="noopener">${esc(offers[0].button)}</a></div>` : ""}
     <section class="block">
       <h3>${esc(R.actionsTitle)}</h3><p class="lead">${esc(R.actionsLead)}</p>
       <ol class="actions">${acts.map(a => `<li><span class="why">${esc(a.why)}</span><span class="do">${esc(a.action)}</span></li>`).join("")}</ol>
@@ -593,6 +593,7 @@ async function pdfPages(s, acts, L, offer){
 
   /* page 1: the pattern */
   page(X.page1);
+  if (L.name && X.nameLine){ y += 10; text(X.nameLine.replace("{name}", L.name), `italic 500 50px ${FA}`, GOLD, 58); y -= 14; }
   y += 18; text(P.name, `700 96px ${FS}`, NIGHT, 96);
   y += 4; text(P.tag, `italic 500 40px ${FA}`, TANNE, 52);
   y += 20; text(P.body, `400 25px ${FT}`, INK, 40);
@@ -606,7 +607,7 @@ async function pdfPages(s, acts, L, offer){
     y += h;
   };
   /* page 1 continues: the areas */
-  y += 74; c.fillStyle = NIGHT; c.font = `700 46px ${FS}`; c.fillText(X.areasTitle || "", M, y);
+  y += 80; rule(M, y, B); y += 80; c.fillStyle = NIGHT; c.font = `700 46px ${FS}`; c.fillText(X.areasTitle || "", M, y);
   A.groups.forEach(g => {
     Object.keys(D).filter(k => D[k].group === g.id && s.dims[k] !== null).forEach(k => {
       const v = s.dims[k], [lvl, lab] = level(v, g, D[k]), low = g.lowIsBad !== false && lvl === "low";
@@ -623,7 +624,7 @@ async function pdfPages(s, acts, L, offer){
   page(X.page2);
   y += 22; text(X.anchorTitle || "", `700 58px ${FS}`, NIGHT, 62);
   y += 6; text(X.anchorLead || "", `400 24px ${FT}`, INK, 38);
-  (X.anchorQuestions || []).forEach(q => { y += 26; text(q.q, `600 26px ${FT}`, NIGHT, 38); if (q.hint) text(q.hint, `400 21px ${FT}`, MUTED, 34); y += 58; rule(M, y, B); });
+  (X.anchorQuestions || []).forEach(q => { y += 26; text(q.q, `600 26px ${FT}`, NIGHT, 38); if (q.hint) text(q.hint, `400 21px ${FT}`, MUTED, 34); y += 52; rule(M, y, B); });
   if (X.anchorSentence){
     const f = `italic 500 44px ${FA}`, rows = X.anchorSentence, h = 96 + rows.length * 96 + 10;
     y += 42; c.fillStyle = "#f3ecda"; c.beginPath(); c.roundRect(M, y, B, h, 24); c.fill();
@@ -637,7 +638,7 @@ async function pdfPages(s, acts, L, offer){
     });
     y += h;
   }
-  if (X.anchorTip){ y += 22; text(X.anchorTip, `400 23px ${FT}`, INK, 36); }
+  if (X.anchorTip){ y += 20; text(X.anchorTip, `italic 500 35px ${FA}`, TANNE, 44); }
   if (P.sentence) sentenceBox();
   ends.push(y);
 
@@ -655,13 +656,13 @@ async function pdfPages(s, acts, L, offer){
     const w = c.measureText(X.when || "").width; rule(M + 84 + w + 18, y + 4, B - 84 - w - 18);
   });
   if (offer && offer.url){
-    const f = `italic 500 42px ${FA}`, inv = P.invite ? lines(P.invite, f, B - 140) : [], body = lines(X.callBody || "", `400 24px ${FT}`, B - 140);
-    const KH = 72, h = 46 + inv.length * 52 + 58 + body.length * 36 + 40 + KH + 52;
+    const f = `italic 500 42px ${FA}`, inv = P.invite ? lines(P.invite, f, B - 140) : [], own = !!P.inviteBody, body = lines(own ? P.inviteBody + (X.callNote ? " " + X.callNote : "") : (X.callBody || ""), `400 24px ${FT}`, B - 140);
+    const KH = 72, h = 46 + inv.length * 52 + (own ? 14 : 58) + body.length * 36 + 40 + KH + 52;
     y = Math.min(Math.max(y + 46, H - 190 - h), H - 112 - h);
     c.fillStyle = NIGHT; c.beginPath(); c.roundRect(M, y, B, h, 28); c.fill();
     link = { page: pages.length - 1, x: M, y, w: B, h, url: offer.url + (offer.url.includes("?") ? "&" : "?") + "utm_source=check-in-pdf" };
     let yy = y + 46; c.fillStyle = GOLDLT; c.font = f; inv.forEach(z => { yy += 52; c.fillText(z, M + 70, yy); });
-    yy += 58; c.fillStyle = LIGHT; c.font = `700 40px ${FS}`; c.fillText(X.callTitle || "", M + 70, yy);
+    if (own) yy += 8; else { yy += 58; c.fillStyle = LIGHT; c.font = `700 40px ${FS}`; c.fillText(X.callTitle || "", M + 70, yy); }
     yy += 6; c.fillStyle = "#e3e8e6"; c.font = `400 24px ${FT}`; body.forEach(z => { yy += 36; c.fillText(z, M + 70, yy); });
     yy += 40; c.font = `600 25px ${FT}`; const kb = c.measureText(X.callButton || "").width + 90;
     c.fillStyle = GOLDLT; c.beginPath(); c.roundRect(M + 70, yy, kb, KH, KH/2); c.fill();

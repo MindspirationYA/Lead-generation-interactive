@@ -104,7 +104,7 @@ window.ICA = {
       storageVersion: "v2",              // raise this when the questions change, so old saved answers are dropped
       title: "Was hält dich gerade zurück?",
       subtitle: "Ein kurzer, ehrlicher Check-in für Frauen, die ihr Leben verändern wollen.",
-      lede: "Beantworte 16 Fragen. Am Ende siehst du dein Muster, wie es um deinen Selbstwert, deine Grenzen, deine Energie und deine Richtung steht, und drei kleine Schritte für diese Woche.",
+      lede: "Beantworte 16 Fragen. Am Ende siehst du dein Muster und deine vier Bereiche: Selbstwert, Grenzen, Energie und Richtung. Dazu bekommst du drei kleine Schritte für diese Woche.",
       minutes: "Etwa 5 Minuten",
       privacy: "Ein Werkzeug zur Selbstreflexion, keine Diagnose.",
 
@@ -131,9 +131,10 @@ window.ICA = {
           footLabel: "Was dieses Muster schützt", foot: "Meist dein Bedürfnis nach Sicherheit: Wenn du alles selbst machst, kann dich niemand enttäuschen.",
           action: "Bitte diese Woche eine Person um eine Kleinigkeit, die du sonst selbst erledigen würdest. Nimm die Hilfe an, ohne dich dafür zu rechtfertigen.",
           invite: "Du musst das hier nicht auch noch allein sortieren.",
+          inviteBody: "Lass uns gemeinsam dein Ergebnis anschauen und herausfinden, was du brauchst, damit du nicht mehr alles allein tragen musst.",
           video: "", pdf: "" },
         F: { name: "Die Fürsorgliche", tag: "Für alle da. Nur nicht für dich.",
-          body: "Du spürst sofort, was andere brauchen, und gibst es ihnen gern. Du sagst selten Nein, weil du niemanden enttäuschen willst. Wenn dich jemand fragt, was du selbst brauchst, weißt du oft keine Antwort.",
+          body: "Du spürst sofort, was andere brauchen. Du gibst es ihnen gern und sagst selten Nein, weil du niemanden enttäuschen willst. Wenn dich jemand fragt, was du selbst brauchst, hast du oft keine Antwort darauf.",
           gave: "Menschen fühlen sich bei dir gesehen. Du bist die, die auffängt.",
           cost: "Deine Energie fließt zu anderen. Am Ende des Tages bleibt für dich nichts übrig.",
           sign: "Du sagst Ja und merkst erst später, dass du Nein gemeint hast.",
@@ -141,16 +142,18 @@ window.ICA = {
           footLabel: "Was dieses Muster schützt", foot: "Meist dein Bedürfnis nach Verbindung: Wenn alle zufrieden sind, fühlst du dich sicher und gemocht.",
           action: "Frag dich diese Woche vor jedem Ja: Will ich das wirklich? Sag mindestens einmal Nein, ohne es zu erklären.",
           invite: "Ein Gespräch, in dem es einmal nur um dich geht.",
+          inviteBody: "Lass uns gemeinsam dein Ergebnis anschauen und daran arbeiten, dass du für andere da sein kannst, aber zuerst für dich selbst.",
           video: "", pdf: "" },
         U: { name: "Die Funktionierende", tag: "Hauptsache, es läuft. Wie es dir geht, kommt später.",
           body: "Von außen läuft alles. Du stehst auf, erledigst, machst weiter. Von innen fühlt es sich an, als würdest du dein Leben abarbeiten, statt es zu leben. Was du fühlst, schiebst du auf später.",
           gave: "Du hast weitergemacht, als es schwer war. Das hat dich getragen.",
-          cost: "Du spürst dich kaum noch. Die Tage gleichen sich, und du bist nicht richtig Teil davon.",
-          sign: "Auf „Wie geht es dir?“ weißt du selbst keine genaue Antwort.",
+          cost: "Du spürst dich kaum noch. Die Tage gleichen sich und du bist nicht richtig Teil davon.",
+          sign: "Auf die Frage „Wie geht es dir?“ hast du selbst keine genaue Antwort.",
           sentence: "Du darfst langsamer werden. Es geht trotzdem weiter.",
           footLabel: "Was dieses Muster schützt", foot: "Meist dein Bedürfnis nach Kontrolle: Solange alles läuft, musst du nicht spüren, was gerade schwer ist.",
           action: "Stell dir diese Woche dreimal am Tag einen Wecker und frag dich nur: Wie geht es mir gerade wirklich? Ein Wort als Antwort reicht.",
           invite: "Eine halbe Stunde anhalten und schauen, wie es dir wirklich geht.",
+          inviteBody: "Lass uns gemeinsam dein Ergebnis anschauen und herausfinden, wie du wieder spürst, was du willst und was dir guttut.",
           video: "", pdf: "" },
         H: { name: "Die Festhaltende", tag: "Ein Teil von dir ist noch bei dem, was war.",
           body: "Etwas ist zu Ende gegangen: eine Beziehung, ein Job, eine Zeit in deinem Leben. Deine Gedanken kreisen um das, was war, oder um das, was hätte sein können. Für das Jetzt und für das, was kommt, bleibt wenig Platz.",
@@ -161,6 +164,7 @@ window.ICA = {
           footLabel: "Was dieses Muster schützt", foot: "Meist dein Bedürfnis nach Halt: Das Bekannte fühlt sich sicherer an als das Neue, auch wenn es wehtut.",
           action: "Schreib diese Woche einen Brief an das, was war. Du musst ihn nicht abschicken. Beende ihn mit einem Satz darüber, was du dir jetzt für dich wünschst.",
           invite: "Lass uns anschauen, was war, damit wieder Platz für dich entsteht.",
+          inviteBody: "Wir schauen uns gemeinsam dein Ergebnis an und finden einen Weg, wie du mit dem Vergangenen Frieden schließt und wieder nach vorn schaust.",
           video: "", pdf: "" }
       },
 
@@ -171,7 +175,7 @@ window.ICA = {
           notes: { high: "Du weißt, was du wert bist, auch an schweren Tagen.", mid: "Meistens glaubst du an dich, aber Kritik trifft dich schnell.", low: "Gerade hängt dein Wert stark davon ab, wie andere dich sehen." } },
         grenzen: { label: "Grenzen", sub: "Wie gut du Nein sagen kannst", group: "bereiche",
           why: "Ohne klare Grenzen geben andere den Takt vor und du bleibst auf der Strecke.",
-          action: "Such dir diese Woche eine Situation aus, in der du sonst sofort Ja sagst, und antworte stattdessen: Ich überlege es mir und melde mich.",
+          action: "Such dir diese Woche eine Situation aus, in der du sonst sofort Ja sagst. Antworte stattdessen: Ich überlege es mir und melde mich.",
           notes: { high: "Du sagst Nein, wenn du Nein meinst.", mid: "Manchmal gelingt dir ein Nein, oft mit schlechtem Gewissen.", low: "Ein Nein fühlt sich für dich gerade kaum möglich an." } },
         energie: { label: "Energie", sub: "Wie viel Kraft dir gerade bleibt", group: "bereiche",
           why: "Wenn dein Akku leer ist, fühlt sich jede Veränderung doppelt so schwer an.",
@@ -180,7 +184,7 @@ window.ICA = {
         richtung: { label: "Richtung", sub: "Wie klar du weißt, wohin du willst", group: "bereiche",
           why: "Ohne Richtung fühlt sich jeder Tag gleich an und Veränderung bleibt ein Wunsch.",
           action: "Nimm dir diese Woche 15 Minuten und beende diesen Satz: In einem Jahr möchte ich mich ... fühlen. Schreib einen ersten kleinen Schritt dazu.",
-          notes: { high: "Du weißt, wohin du willst, und gehst los.", mid: "Du ahnst, was du willst, aber der Weg ist noch unklar.", low: "Gerade fühlt sich die Zukunft eher leer oder verschwommen an." } }
+          notes: { high: "Du kennst deine Richtung und gehst los.", mid: "Du ahnst, was du willst, aber der Weg ist noch unklar.", low: "Gerade fühlt sich die Zukunft eher leer oder verschwommen an." } }
       },
 
       groups: [
@@ -210,19 +214,19 @@ window.ICA = {
           opts: [["Ich erledige endlich die Dinge, die liegen geblieben sind.", "S"], ["Ich melde mich bei anderen und frage, wie es ihnen geht.", "F"], ["Ich scrolle oder schaue Serien, bis ich müde genug zum Schlafen bin.", "U"], ["Ich fühle mich unwohl, weil ich allein bin.", "H"], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Grenzen", key: "grenzen", q: "Ich kann Nein sagen, ohne mich danach schlecht zu fühlen." },
         { type: "scenario", part: "Wie du reagierst", q: "Jemand fragt dich: „Wie geht es dir wirklich?“ Was passiert dann in dir?",
-          opts: [["Ich sage „Alles gut“, obwohl es nicht stimmt.", "S"], ["Ich frage schnell zurück, wie es ihr geht.", "F"], ["Ich merke, dass ich die Antwort selbst nicht genau weiß.", "U"], ["Ich verliere mich in Gedanken an das, was mir passiert ist.", "H"], ["Nichts davon trifft es.", null]] },
+          opts: [["Ich sage „Alles gut“, obwohl es nicht stimmt.", "S"], ["Ich frage schnell zurück, wie es der anderen Person geht.", "F"], ["Ich merke, dass ich die Antwort selbst nicht genau weiß.", "U"], ["Ich verliere mich in Gedanken an das, was mal war.", "H"], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Energie", key: "energie", q: "Am Ende des Tages habe ich noch Kraft für mich selbst." },
         { type: "scenario", part: "Wie du reagierst", q: "Etwas geht schief, das dir wichtig war. Was machst du zuerst?",
           opts: [["Ich löse es allein, am besten bevor es jemand merkt.", "S"], ["Ich frage mich, ob ich jemanden enttäuscht habe.", "F"], ["Ich mache einfach weiter, als wäre nichts gewesen.", "U"], ["Ich spiele immer wieder durch, was ich hätte anders machen können.", "H"], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Richtung", key: "richtung", q: "Ich weiß, wie sich mein Leben in einem Jahr anfühlen soll." },
         { type: "scenario", part: "Wie du reagierst", q: "Du hast einen ganzen Tag nur für dich. Was fühlst du zuerst?",
-          opts: [["Unruhe. Ich kann schwer einfach nichts tun.", "S"], ["Ich überlege sofort, wem ich mit der freien Zeit etwas Gutes tun könnte.", "F"], ["Leere. Ich weiß gar nicht mehr genau, was mir Freude macht.", "U"], ["Sehnsucht nach einem Menschen oder einer Zeit, die vorbei ist.", "H"], ["Vorfreude. Ich weiß, was ich mit dem Tag mache.", null], ["Nichts davon trifft es.", null]] },
+          opts: [["Unruhe. Ich kann schwer einfach nichts tun.", "S"], ["Zweifel. Ich frage mich, ob ich die Zeit nicht lieber mit anderen verbringen sollte.", "F"], ["Leere. Ich weiß gar nicht mehr genau, was mir Freude macht.", "U"], ["Sehnsucht nach einem Menschen oder einer Zeit, die vorbei ist.", "H"], ["Vorfreude. Ich weiß, was ich mit dem Tag mache.", null], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Selbstwert", key: "selbstwert", q: "Ich fühle mich wertvoll, auch wenn sich jemand von mir abwendet." },
         { type: "scenario", part: "Wie du reagierst", q: "Du stehst vor einer Entscheidung, die nur dich betrifft. Was passiert?",
           opts: [["Ich entscheide schnell und allein. Rat hole ich mir nicht.", "S"], ["Ich überlege zuerst, was die anderen davon halten.", "F"], ["Ich schiebe sie auf, bis ich sie wirklich treffen muss.", "U"], ["Ich bleibe bei dem, was ich kenne, weil es mir Sicherheit gibt.", "H"], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Grenzen", key: "grenzen", q: "Ich nehme mir Zeit für mich, auch wenn andere gerade etwas von mir wollen." },
         { type: "scenario", part: "Wie du reagierst", q: "Es ist Sonntagabend. Was geht dir durch den Kopf?",
-          opts: [["Die Liste für die Woche. Ich plane schon alles durch.", "S"], ["Wem ich diese Woche was versprochen habe.", "F"], ["Nichts Besonderes. Die nächste Woche wird wie die letzte.", "U"], ["Wie es früher war, als ich sonntags nicht allein war.", "H"], ["Nichts davon trifft es.", null]] },
+          opts: [["Die Liste für die Woche. Ich plane schon alles durch.", "S"], ["Wem ich diese Woche etwas versprochen habe.", "F"], ["Nichts Besonderes. Die nächste Woche wird wie die letzte.", "U"], ["Wie mein Leben früher war und was sich seitdem verändert hat.", "H"], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Energie", key: "energie", q: "Es gibt Dinge in meinem Alltag, die mir Kraft geben." },
         { type: "scenario", part: "Wie du reagierst", q: "Wenn du an die nächsten Monate denkst, welcher Gedanke kommt zuerst?",
           opts: [["Ich schaffe das allein.", "S"], ["Ich will für die Menschen da sein, die mir wichtig sind.", "F"], ["So weit denke ich gerade nicht. Erst mal den Alltag schaffen.", "U"], ["Ich wünschte, manches wäre wieder so wie früher.", "H"], ["Neugier. Ich habe Lust auf das, was kommt.", null], ["Nichts davon trifft es.", null]] },
@@ -254,6 +258,7 @@ window.ICA = {
         footer: "mindspiration.co",
         kicker: "Dein Check-in",
         kickerName: "Dein Check-in, {name}",
+        nameLine: "{name},",               // shown above the pattern name on page 1, so it reads: Anna, Die Fürsorgliche
         page1: "Wer du gerade bist",
         areasTitle: "Wo du gerade stehst",
         page2: "Eine kleine Übung für dich",
@@ -269,11 +274,12 @@ window.ICA = {
         anchorIntro: "Wenn du vor einer Entscheidung stehst, frag dich:",
         /* two lines, each ends in a blank to write on. The small text under the blank says which answer goes there. */
         anchorSentence: [["Bringt mich das näher an mehr", "deine Antwort auf Frage 3"], ["oder zurück zu mehr", "deine Antwort auf Frage 2"]],
-        anchorTip: "Und wenn du nicht weißt, was du gerade brauchst: Gönn dir mehr von dem, was dir zuletzt gutgetan hat (Frage 1).",
+        anchorTip: "Und wenn du einmal nicht weißt, was du brauchst: Gönn dir mehr von dem, was dir gutgetan hat (Frage 1).",
         when: "Wann mache ich das?",
         callTitle: "Kostenloser Wegweiser-Call",
         callBody: "Wir schauen uns gemeinsam dein Ergebnis an und klären, was dir jetzt wirklich hilft. Kostenlos und unverbindlich.",
-        callButton: "Wegweiser-Call buchen",
+        callNote: "Kostenlos und unverbindlich.",
+        callButton: "Kostenlosen Wegweiser-Call buchen",
         greeting: ["Fühl dich gedrückt,", "deine Yassi"]
       }
     }
