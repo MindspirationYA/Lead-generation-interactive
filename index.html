@@ -139,6 +139,9 @@ section.block .lead{color:var(--muted); margin:0 0 22px}
 .detail dd{margin:0}
 .pdf-status{margin:12px 0 0 !important; font-size:14px; min-height:1em}
 .cta .invite{font-family:var(--accent); font-style:italic; font-weight:500; font-size:25px; line-height:1.3; color:var(--gold-lt); margin:0 0 14px}
+.early{border-radius:16px; padding:22px 20px 20px; margin-top:34px}
+.early p{font-family:var(--accent); font-style:italic; font-weight:500; font-size:24px; line-height:1.3; color:var(--gold-lt); margin:0 0 8px}
+.early span{display:block; font-size:15px; color:var(--night-muted); margin:0 0 16px}
 .care{background:var(--sand); border-radius:14px; padding:18px 20px; font-size:15px; color:var(--muted); margin:30px 0 0}
 .cta{margin-top:42px; padding:40px 0 48px}
 .cta h3{font-family:var(--serif); font-weight:700; font-size:32px; line-height:1.1; margin:0 0 12px}
@@ -504,6 +507,7 @@ function renderResults(){
       <dl class="detail">${[["gave", R.gaveLabel], ["cost", R.costLabel], ["sign", R.signLabel]].filter(x => P[x[0]]).map(x => `<dt>${esc(x[1]||"")}</dt><dd>${esc(P[x[0]])}</dd>`).join("")}</dl>
       ${P.sentence ? `<p class="quote">${esc(P.sentence)}</p>` : ""}
     </section>` : ""}
+    ${R.inviteEarly && P.invite && offers[0] ? `<div class="early dark"><p>${esc(P.invite)}</p><span>${esc(offers[0].body)}</span><a class="btn" href="${esc(offers[0].url)}" target="_blank" rel="noopener">${esc(offers[0].button)}</a></div>` : ""}
     <section class="block">
       <h3>${esc(R.actionsTitle)}</h3><p class="lead">${esc(R.actionsLead)}</p>
       <ol class="actions">${acts.map(a => `<li><span class="why">${esc(a.why)}</span><span class="do">${esc(a.action)}</span></li>`).join("")}</ol>
@@ -589,35 +593,53 @@ async function pdfPages(s, acts, L, offer){
 
   /* page 1: the pattern */
   page(X.page1);
-  y += 22; text(P.name, `700 104px ${FS}`, NIGHT, 104);
-  y += 4; text(P.tag, `italic 500 42px ${FA}`, TANNE, 54);
-  y += 26; text(P.body, `400 27px ${FT}`, INK, 43);
-  [["gave", R.gaveLabel], ["cost", R.costLabel], ["sign", R.signLabel]].forEach(x => { if (!P[x[0]]) return; y += 26; label(x[1] || ""); y += 2; text(P[x[0]], `400 27px ${FT}`, INK, 43); });
-  if (P.sentence){
-    const f = `italic 500 54px ${FA}`, ls = lines(P.sentence, f, B - 140), h = 150 + ls.length * 68;
-    y = Math.max(y + 70, H - 190 - h);
+  y += 18; text(P.name, `700 96px ${FS}`, NIGHT, 96);
+  y += 4; text(P.tag, `italic 500 40px ${FA}`, TANNE, 52);
+  y += 20; text(P.body, `400 25px ${FT}`, INK, 40);
+  [["gave", R.gaveLabel], ["cost", R.costLabel], ["sign", R.signLabel]].forEach(x => { if (!P[x[0]]) return; y += 18; label(x[1] || ""); y += 2; text(P[x[0]], `400 25px ${FT}`, INK, 40); });
+  const sentenceBox = () => {
+    const f = `italic 500 46px ${FA}`, ls = lines(P.sentence, f, B - 140), h = 122 + ls.length * 58;
+    y = Math.min(Math.max(y + 44, H - 190 - h), H - 112 - h);
     c.fillStyle = NIGHT; c.beginPath(); c.roundRect(M, y, B, h, 28); c.fill();
-    c.fillStyle = GOLDLT; c.font = `500 21px ${FT}`; c.fillText(X.sentenceLabel || "", M + 70, y + 74);
-    c.fillStyle = LIGHT; c.font = f; ls.forEach((z, i) => c.fillText(z, M + 70, y + 150 + i * 68));
-  }
-
-  /* page 2: the areas and the anchor */
-  page(X.page2);
-  y += 18;
+    c.fillStyle = GOLDLT; c.font = `500 21px ${FT}`; c.fillText(X.sentenceLabel || "", M + 70, y + 62);
+    c.fillStyle = LIGHT; c.font = f; ls.forEach((z, i) => c.fillText(z, M + 70, y + 128 + i * 58));
+    y += h;
+  };
+  /* page 1 continues: the areas */
+  y += 74; c.fillStyle = NIGHT; c.font = `700 46px ${FS}`; c.fillText(X.areasTitle || "", M, y);
   A.groups.forEach(g => {
     Object.keys(D).filter(k => D[k].group === g.id && s.dims[k] !== null).forEach(k => {
       const v = s.dims[k], [lvl, lab] = level(v, g, D[k]), low = g.lowIsBad !== false && lvl === "low";
-      y += 62; c.fillStyle = NIGHT; c.font = `600 36px ${FS}`; c.fillText(D[k].label, M, y);
-      c.fillStyle = MUTED; c.font = `400 22px ${FT}`; c.textAlign = "right"; c.fillText(lab, W - M, y); c.textAlign = "left";
-      y += 20; c.fillStyle = "#e4ddca"; c.beginPath(); c.roundRect(M, y, B, 14, 7); c.fill();
-      c.fillStyle = low ? RUST : "#b8975a"; c.beginPath(); c.roundRect(M, y, B * Math.max(v, 4) / 100, 14, 7); c.fill();
-      y += 12; if (D[k].notes && D[k].notes[lvl]) text(D[k].notes[lvl], `400 23px ${FT}`, MUTED, 36);
+      y += 56; c.fillStyle = NIGHT; c.font = `600 32px ${FS}`; c.fillText(D[k].label, M, y);
+      c.fillStyle = MUTED; c.font = `400 21px ${FT}`; c.textAlign = "right"; c.fillText(lab, W - M, y); c.textAlign = "left";
+      y += 18; c.fillStyle = "#e4ddca"; c.beginPath(); c.roundRect(M, y, B, 12, 6); c.fill();
+      c.fillStyle = low ? RUST : "#b8975a"; c.beginPath(); c.roundRect(M, y, B * Math.max(v, 4) / 100, 12, 6); c.fill();
+      y += 10; if (D[k].notes && D[k].notes[lvl]) text(D[k].notes[lvl], `400 22px ${FT}`, MUTED, 34);
     });
   });
-  y += 84; c.fillStyle = NIGHT; c.font = `700 52px ${FS}`; c.fillText(X.anchorTitle || "", M, y);
-  y += 8; text(X.anchorLead || "", `400 24px ${FT}`, INK, 38);
-  (X.anchorQuestions || []).forEach(q => { y += 22; text(q, `500 25px ${FT}`, INK, 38); y += 56; rule(M, y, B); y += 54; rule(M, y, B); });
-  if (X.anchorResult){ y += 30; text(X.anchorResult, `500 25px ${FT}`, NIGHT, 38); y += 56; rule(M, y, B); }
+  const ends = [y];
+
+  /* page 2: the anchor exercise and the sentence */
+  page(X.page2);
+  y += 22; text(X.anchorTitle || "", `700 58px ${FS}`, NIGHT, 62);
+  y += 6; text(X.anchorLead || "", `400 24px ${FT}`, INK, 38);
+  (X.anchorQuestions || []).forEach(q => { y += 26; text(q.q, `600 26px ${FT}`, NIGHT, 38); if (q.hint) text(q.hint, `400 21px ${FT}`, MUTED, 34); y += 58; rule(M, y, B); });
+  if (X.anchorSentence){
+    const f = `italic 500 44px ${FA}`, rows = X.anchorSentence, h = 96 + rows.length * 96 + 10;
+    y += 42; c.fillStyle = "#f3ecda"; c.beginPath(); c.roundRect(M, y, B, h, 24); c.fill();
+    let yy = y + 58; c.fillStyle = GOLD; c.font = `600 21px ${FT}`; c.fillText(X.anchorIntro || "", M + 50, yy);
+    rows.forEach((r, i) => {
+      yy += 96; c.fillStyle = NIGHT; c.font = f; c.fillText(r[0], M + 50, yy - 26);
+      const x0 = M + 50 + c.measureText(r[0]).width + 18, x1 = W - M - (i === rows.length - 1 ? 84 : 50);
+      c.fillStyle = "#b8a983"; c.fillRect(x0, yy - 22, x1 - x0, 2);
+      if (i === rows.length - 1) c.fillStyle = NIGHT, c.fillText("?", x1 + 12, yy - 26);
+      c.fillStyle = MUTED; c.font = `400 17px ${FT}`; c.fillText(r[1] || "", x0, yy + 2);
+    });
+    y += h;
+  }
+  if (X.anchorTip){ y += 22; text(X.anchorTip, `400 23px ${FT}`, INK, 36); }
+  if (P.sentence) sentenceBox();
+  ends.push(y);
 
   /* page 3: the steps and the invitation */
   page(X.page3);
@@ -647,6 +669,7 @@ async function pdfPages(s, acts, L, offer){
     if (X.greeting){ c.fillStyle = GOLDLT; c.font = `italic 500 34px ${FA}`; c.textAlign = "right"; X.greeting.forEach((z, i) => c.fillText(z, W - M - 70, yy + 30 + i * 40)); c.textAlign = "left"; }
     y += h;
   }
+  ends.push(y); pages.ends = ends;
   pages.link = link;
   return pages;
 }

@@ -184,8 +184,8 @@ window.ICA = {
       },
 
       groups: [
-        { id: "bereiche", title: "Deine vier Bereiche", leadLowest: "Am meisten bewegst du gerade im Bereich {low}. Dort macht schon ein kleiner Schritt einen Unterschied.",
-          labels: { high: "Trägt dich", mid: "Wackelt manchmal", low: "Braucht dich gerade" }, thresholds: [70, 45], lowestFrom: true }
+        { id: "bereiche", title: "Deine vier Bereiche", leadLowest: "Im Bereich {low} würde schon ein kleiner Schritt einen großen Unterschied machen.",
+          labels: { high: "Gibt dir Halt", mid: "Schwankt noch", low: "Braucht deine Aufmerksamkeit" }, thresholds: [70, 45], lowestFrom: true }
       ],
 
       /* Priority rules for action two, checked in order. The first that fits wins. */
@@ -216,7 +216,7 @@ window.ICA = {
           opts: [["Ich löse es allein, am besten bevor es jemand merkt.", "S"], ["Ich frage mich, ob ich jemanden enttäuscht habe.", "F"], ["Ich mache einfach weiter, als wäre nichts gewesen.", "U"], ["Ich spiele immer wieder durch, was ich hätte anders machen können.", "H"], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Richtung", key: "richtung", q: "Ich weiß, wie sich mein Leben in einem Jahr anfühlen soll." },
         { type: "scenario", part: "Wie du reagierst", q: "Du hast einen ganzen Tag nur für dich. Was fühlst du zuerst?",
-          opts: [["Unruhe. Ich kann schwer einfach nichts tun.", "S"], ["Unsicherheit, ob ich mir das einfach nehmen darf.", "F"], ["Leere. Ich weiß gar nicht mehr genau, was mir Freude macht.", "U"], ["Sehnsucht nach einem Menschen oder einer Zeit, die vorbei ist.", "H"], ["Vorfreude. Ich weiß, was ich mit dem Tag mache.", null], ["Nichts davon trifft es.", null]] },
+          opts: [["Unruhe. Ich kann schwer einfach nichts tun.", "S"], ["Unbehagen. Ein ganzer Tag nur für mich fühlt sich egoistisch an.", "F"], ["Leere. Ich weiß gar nicht mehr genau, was mir Freude macht.", "U"], ["Sehnsucht nach einem Menschen oder einer Zeit, die vorbei ist.", "H"], ["Vorfreude. Ich weiß, was ich mit dem Tag mache.", null], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Selbstwert", key: "selbstwert", q: "Ich fühle mich wertvoll, auch wenn sich jemand von mir abwendet." },
         { type: "scenario", part: "Wie du reagierst", q: "Du stehst vor einer Entscheidung, die nur dich betrifft. Was passiert?",
           opts: [["Ich entscheide schnell und allein. Rat hole ich mir nicht.", "S"], ["Ich überlege zuerst, was die anderen davon halten.", "F"], ["Ich schiebe sie auf. Es läuft ja auch so.", "U"], ["Ich bleibe bei dem, was ich kenne, auch wenn es mich nicht glücklich macht.", "H"], ["Nichts davon trifft es.", null]] },
@@ -230,6 +230,7 @@ window.ICA = {
       ],
 
       results: {
+        inviteEarly: true,                 // shows the call invitation a second time, right under the pattern
         patternTitle: "Dein Muster im Alltag",
         gaveLabel: "Was es dir gegeben hat",
         costLabel: "Was es dich kostet",
@@ -240,7 +241,7 @@ window.ICA = {
         care: "Wenn beim Beantworten etwas Schweres hochgekommen ist, bleib damit nicht allein. Sprich mit einem Menschen, dem du vertraust, oder hol dir professionelle Unterstützung.",
         videoTitle: "Eine Nachricht von mir zu deinem Muster",
         pdfTitle: "Dein Begleiter zum Mitnehmen",
-        pdfBody: "Dein Muster, deine vier Bereiche und deine Schritte auf drei Seiten. Zum Ausdrucken und Ausfüllen.",
+        pdfBody: "Damit du dich besser kennenlernst und weißt, was deine nächsten Schritte sind. Nur für dich erstellt, mit einer kleinen Übung zum Ausfüllen.",
         pdfButton: "Als PDF herunterladen",
         pdfWait: "Einen Moment",
         pdfDone: "Dein PDF findest du in deinen Downloads.",
@@ -254,13 +255,21 @@ window.ICA = {
         kicker: "Dein Check-in",
         kickerName: "Dein Check-in, {name}",
         page1: "Wer du gerade bist",
-        page2: "Wo du gerade stehst",
+        areasTitle: "Wo du gerade stehst",
+        page2: "Eine kleine Übung für dich",
         page3: "Was du jetzt tun kannst",
         sentenceLabel: "Ein Satz für dich",
         anchorTitle: "Dein Anker",
-        anchorLead: "Drei kurze Fragen. Aus deinen Antworten entsteht eine Frage, die du dir vor jeder Entscheidung stellen kannst.",
-        anchorQuestions: ["Was hat mir in letzter Zeit gutgetan?", "Wovon möchte ich weniger?", "Wovon möchte ich mehr?"],
-        anchorResult: "Meine Frage vor einer Entscheidung: Bringt mich das näher an mehr",
+        anchorLead: "Manchmal verlierst du im Alltag aus den Augen, was dir guttut. Beantworte drei kurze Fragen. Daraus entsteht dein Anker: eine Frage, die du dir stellen kannst, wenn du vor einer Entscheidung stehst.",
+        anchorQuestions: [
+          { q: "1. Was hat mir in letzter Zeit gutgetan?", hint: "Zum Beispiel: Zeit allein, Zeit mit Menschen, Bewegung, Natur, Schlaf, etwas Kreatives" },
+          { q: "2. Wovon möchte ich weniger?", hint: "Zum Beispiel: Druck, Grübeln, Vergleichen, Funktionieren, Erwartungen, Angst" },
+          { q: "3. Wovon möchte ich mehr?", hint: "Zum Beispiel: Ruhe, Mut, Freude, Klarheit, Nähe, Freiheit" }
+        ],
+        anchorIntro: "Wenn du vor einer Entscheidung stehst, frag dich:",
+        /* two lines, each ends in a blank to write on. The small text under the blank says which answer goes there. */
+        anchorSentence: [["Bringt mich das näher an mehr", "deine Antwort auf Frage 3"], ["oder zurück zu mehr", "deine Antwort auf Frage 2"]],
+        anchorTip: "Und wenn du nicht weißt, was du gerade brauchst: Gönn dir mehr von dem, was dir zuletzt gutgetan hat (Frage 1).",
         when: "Wann mache ich das?",
         callTitle: "Kostenloser Wegweiser-Call",
         callBody: "Wir schauen uns gemeinsam dein Ergebnis an und klären, was dir jetzt wirklich hilft. Kostenlos und unverbindlich.",
