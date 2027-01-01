@@ -602,7 +602,7 @@ async function pdfPages(s, acts, L, offer){
     const f = `italic 500 38px ${FA}`, ls = lines(P.sentence, f, B - 120), h = 98 + ls.length * 48;
     y = Math.min(Math.max(y + 44, H - 190 - h), H - 112 - h);
     c.fillStyle = NIGHT; c.beginPath(); c.roundRect(M, y, B, h, 28); c.fill();
-    c.fillStyle = GOLDLT; c.font = `500 21px ${FT}`; c.fillStyle = GOLDLT; c.font = `500 19px ${FT}`; c.fillText(X.sentenceLabel || "", M + 60, y + 52);
+    c.fillStyle = GOLDLT; c.font = `500 19px ${FT}`; c.fillText(X.sentenceLabel || "", M + 60, y + 52);
     c.fillStyle = LIGHT; c.font = f; ls.forEach((z, i) => c.fillText(z, M + 60, y + 106 + i * 48));
     y += h;
   };
