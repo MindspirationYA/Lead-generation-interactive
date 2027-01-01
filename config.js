@@ -151,15 +151,15 @@ window.ICA = {
           sign: "Auf die Frage „Wie geht es dir?“ hast du selbst keine genaue Antwort.",
           sentence: "Du darfst langsamer werden. Es geht trotzdem weiter.",
           footLabel: "Was dieses Muster schützt", foot: "Meist dein Bedürfnis nach Kontrolle: Solange alles läuft, musst du nicht spüren, was gerade schwer ist.",
-          action: "Stell dir diese Woche dreimal am Tag einen Wecker und frag dich nur: Wie geht es mir gerade wirklich? Ein Wort als Antwort reicht.",
-          invite: "Eine halbe Stunde anhalten und schauen, wie es dir wirklich geht.",
+          action: "Stell dir diese Woche dreimal am Tag einen Wecker und frag dich: Wie geht es mir gerade wirklich? Schreib ein Wort dazu auf. Wenn es kein gutes ist, frag dich als Nächstes: Was würde mir jetzt guttun?",
+          invite: "Nimm dir 30 Minuten für dich und schau, wie es dir wirklich geht. Diesmal nicht allein.",
           inviteBody: "Lass uns gemeinsam dein Ergebnis anschauen und herausfinden, wie du wieder spürst, was du willst und was dir guttut.",
           video: "", pdf: "" },
         H: { name: "Die Festhaltende", tag: "Ein Teil von dir ist noch bei dem, was war.",
           body: "Etwas ist zu Ende gegangen: eine Beziehung, ein Job, eine Zeit in deinem Leben. Deine Gedanken kreisen um das, was war, oder um das, was hätte sein können. Für das Jetzt und für das, was kommt, bleibt wenig Platz.",
           gave: "Du kannst dich tief verbinden. Was dir wichtig ist, gibst du nicht leichtfertig auf.",
           cost: "Du lebst mehr im Gestern als im Heute. Eine eigene Zukunft kannst du dir gerade schwer vorstellen.",
-          sign: "In stillen Momenten bist du mit den Gedanken bei früher. Allein zu sein fällt dir schwer.",
+          sign: "Wenn es still wird, bist du mit den Gedanken bei früher. Deshalb lenkst du dich lieber ab.",
           sentence: "Du musst die Erinnerungen nicht wegwerfen. Du darfst sie leiser stellen.",
           footLabel: "Was dieses Muster schützt", foot: "Meist dein Bedürfnis nach Halt: Das Bekannte fühlt sich sicherer an als das Neue, auch wenn es wehtut.",
           action: "Schreib diese Woche einen Brief an das, was war. Du musst ihn nicht abschicken. Beende ihn mit einem Satz darüber, was du dir jetzt für dich wünschst.",
@@ -220,7 +220,7 @@ window.ICA = {
           opts: [["Ich löse es allein, am besten bevor es jemand merkt.", "S"], ["Ich frage mich, ob ich jemanden enttäuscht habe.", "F"], ["Ich mache einfach weiter, als wäre nichts gewesen.", "U"], ["Ich spiele immer wieder durch, was ich hätte anders machen können.", "H"], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Richtung", key: "richtung", q: "Ich weiß, wie sich mein Leben in einem Jahr anfühlen soll." },
         { type: "scenario", part: "Wie du reagierst", q: "Du hast einen ganzen Tag nur für dich. Was fühlst du zuerst?",
-          opts: [["Unruhe. Ich kann schwer einfach nichts tun.", "S"], ["Zweifel. Ich frage mich, ob ich die Zeit nicht lieber mit anderen verbringen sollte.", "F"], ["Leere. Ich weiß gar nicht mehr genau, was mir Freude macht.", "U"], ["Sehnsucht nach einem Menschen oder einer Zeit, die vorbei ist.", "H"], ["Vorfreude. Ich weiß, was ich mit dem Tag mache.", null], ["Nichts davon trifft es.", null]] },
+          opts: [["Unruhe. Ich kann schwer einfach nichts tun.", "S"], ["Zweifel. Ich bin es nicht gewohnt, dass es nur um mich geht.", "F"], ["Leere. Ich weiß gar nicht mehr genau, was mir Freude macht.", "U"], ["Sehnsucht nach einem Menschen oder einer Zeit, die vorbei ist.", "H"], ["Vorfreude. Ich weiß, was ich mit dem Tag mache.", null], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Selbstwert", key: "selbstwert", q: "Ich fühle mich wertvoll, auch wenn sich jemand von mir abwendet." },
         { type: "scenario", part: "Wie du reagierst", q: "Du stehst vor einer Entscheidung, die nur dich betrifft. Was passiert?",
           opts: [["Ich entscheide schnell und allein. Rat hole ich mir nicht.", "S"], ["Ich überlege zuerst, was die anderen davon halten.", "F"], ["Ich schiebe sie auf, bis ich sie wirklich treffen muss.", "U"], ["Ich bleibe bei dem, was ich kenne, weil es mir Sicherheit gibt.", "H"], ["Nichts davon trifft es.", null]] },
@@ -230,7 +230,7 @@ window.ICA = {
         { type: "scale", part: "Energie", key: "energie", q: "Es gibt Dinge in meinem Alltag, die mir Kraft geben." },
         { type: "scenario", part: "Wie du reagierst", q: "Wenn du an die nächsten Monate denkst, welcher Gedanke kommt zuerst?",
           opts: [["Ich schaffe das allein.", "S"], ["Ich will für die Menschen da sein, die mir wichtig sind.", "F"], ["So weit denke ich gerade nicht. Erst mal den Alltag schaffen.", "U"], ["Ich wünschte, manches wäre wieder so wie früher.", "H"], ["Neugier. Ich habe Lust auf das, was kommt.", null], ["Nichts davon trifft es.", null]] },
-        { type: "scale", part: "Richtung", key: "richtung", q: "Ich treffe Entscheidungen danach, was mir wichtig ist." }
+        { type: "scale", part: "Richtung", key: "richtung", q: "Bei Entscheidungen weiß ich, was ich will." }
       ],
 
       results: {

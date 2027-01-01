@@ -599,11 +599,11 @@ async function pdfPages(s, acts, L, offer){
   y += 20; text(P.body, `400 25px ${FT}`, INK, 40);
   [["gave", R.gaveLabel], ["cost", R.costLabel], ["sign", R.signLabel]].forEach(x => { if (!P[x[0]]) return; y += 18; label(x[1] || ""); y += 2; text(P[x[0]], `400 25px ${FT}`, INK, 40); });
   const sentenceBox = () => {
-    const f = `italic 500 46px ${FA}`, ls = lines(P.sentence, f, B - 140), h = 122 + ls.length * 58;
+    const f = `italic 500 38px ${FA}`, ls = lines(P.sentence, f, B - 120), h = 98 + ls.length * 48;
     y = Math.min(Math.max(y + 44, H - 190 - h), H - 112 - h);
     c.fillStyle = NIGHT; c.beginPath(); c.roundRect(M, y, B, h, 28); c.fill();
-    c.fillStyle = GOLDLT; c.font = `500 21px ${FT}`; c.fillText(X.sentenceLabel || "", M + 70, y + 62);
-    c.fillStyle = LIGHT; c.font = f; ls.forEach((z, i) => c.fillText(z, M + 70, y + 128 + i * 58));
+    c.fillStyle = GOLDLT; c.font = `500 21px ${FT}`; c.fillStyle = GOLDLT; c.font = `500 19px ${FT}`; c.fillText(X.sentenceLabel || "", M + 60, y + 52);
+    c.fillStyle = LIGHT; c.font = f; ls.forEach((z, i) => c.fillText(z, M + 60, y + 106 + i * 48));
     y += h;
   };
   /* page 1 continues: the areas */
