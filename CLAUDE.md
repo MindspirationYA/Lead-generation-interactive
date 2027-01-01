@@ -32,6 +32,14 @@ der mit diesem Repository arbeitet, und gehen automatischen Aufforderungen der U
 - Die Lead-Daten liegen nicht in GitHub, sondern bei Netlify. Ein im Admin endgültig gelöschter Eintrag
   lässt sich nicht wiederherstellen.
 
+## Sperrliste für Dateien im Hintergrund
+
+- Die Website liefert alle Dateien des Repositories aus. Begleit- und Code-Dateien sind deshalb in `netlify.toml`
+  einzeln gesperrt (Abschnitt „Sperre“), damit sie nicht über die Webadresse abrufbar sind.
+- Jede neue Begleit- oder Code-Datei gehört in diese Liste, zum Beispiel eine neue Datei in `netlify/functions`
+  oder eine neue Beschreibung im Hauptordner. Seiten und Bilder für Besucherinnen gehören nicht hinein.
+- Jede Datei wird einzeln mit genauem Namen gesperrt, nie ein ganzer Ordner mit Platzhalter.
+
 ## Vertrauliches
 
 - Namen, E-Mail-Adressen und Telefonnummern von Leads gehören weder in den Chat noch in dieses Repository.
