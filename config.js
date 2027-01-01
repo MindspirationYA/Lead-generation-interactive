@@ -208,7 +208,7 @@ window.ICA = {
       /* In a scenario, the second value says which pattern the answer counts for. null counts for none. */
       questions: [
         { type: "scenario", part: "Wie du reagierst", q: "Eine Freundin bittet dich spontan, ihr am Wochenende beim Umzug zu helfen. Du bist eigentlich völlig erschöpft. Was tust du?",
-          opts: [["Ich sage zu und nehme am besten gleich die Organisation in die Hand.", "S"], ["Ich sage zu, weil ich sie nicht enttäuschen will.", "F"], ["Ich sage zu, ohne groß darüber nachzudenken.", "U"], ["Ich sage ab, auch wenn es mir schwerfällt.", null], ["Nichts davon trifft es.", null]] },
+          opts: [["Ich sage zu und nehme am besten gleich die Organisation in die Hand.", "S"], ["Ich sage zu, weil ich sie nicht enttäuschen will.", "F"], ["Ich sage zu, ohne groß darüber nachzudenken.", "U"], ["Ich sage zu, um auf andere Gedanken zu kommen.", "H"], ["Ich sage ab, auch wenn es mir schwerfällt.", null], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Selbstwert", key: "selbstwert", q: "Ich mag die Frau, die ich gerade bin." },
         { type: "scenario", part: "Wie du reagierst", q: "Ein Abend, an dem nichts geplant ist. Was passiert meistens?",
           opts: [["Ich erledige endlich die Dinge, die liegen geblieben sind.", "S"], ["Ich melde mich bei anderen und frage, wie es ihnen geht.", "F"], ["Ich scrolle oder schaue Serien, bis ich müde genug zum Schlafen bin.", "U"], ["Ich fühle mich unwohl, weil ich allein bin.", "H"], ["Nichts davon trifft es.", null]] },
@@ -220,7 +220,7 @@ window.ICA = {
           opts: [["Ich löse es allein, am besten bevor es jemand merkt.", "S"], ["Ich frage mich, ob ich jemanden enttäuscht habe.", "F"], ["Ich mache einfach weiter, als wäre nichts gewesen.", "U"], ["Ich spiele immer wieder durch, was ich hätte anders machen können.", "H"], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Richtung", key: "richtung", q: "Ich weiß, wie sich mein Leben in einem Jahr anfühlen soll." },
         { type: "scenario", part: "Wie du reagierst", q: "Du hast einen ganzen Tag nur für dich. Was fühlst du zuerst?",
-          opts: [["Unruhe. Ich kann schwer einfach nichts tun.", "S"], ["Zweifel. Ich bin es nicht gewohnt, dass es nur um mich geht.", "F"], ["Leere. Ich weiß gar nicht mehr genau, was mir Freude macht.", "U"], ["Sehnsucht nach einem Menschen oder einer Zeit, die vorbei ist.", "H"], ["Vorfreude. Ich weiß, was ich mit dem Tag mache.", null], ["Nichts davon trifft es.", null]] },
+          opts: [["Unruhe. Ich kann schwer einfach nichts tun.", "S"], ["Ungewohnt. Meine freie Zeit ist sonst für andere da.", "F"], ["Leere. Ich weiß gar nicht mehr genau, was mir Freude macht.", "U"], ["Sehnsucht nach einem Menschen oder einer Zeit, die vorbei ist.", "H"], ["Vorfreude. Ich weiß, was ich mit dem Tag mache.", null], ["Nichts davon trifft es.", null]] },
         { type: "scale", part: "Selbstwert", key: "selbstwert", q: "Ich fühle mich wertvoll, auch wenn sich jemand von mir abwendet." },
         { type: "scenario", part: "Wie du reagierst", q: "Du stehst vor einer Entscheidung, die nur dich betrifft. Was passiert?",
           opts: [["Ich entscheide schnell und allein. Rat hole ich mir nicht.", "S"], ["Ich überlege zuerst, was die anderen davon halten.", "F"], ["Ich schiebe sie auf, bis ich sie wirklich treffen muss.", "U"], ["Ich bleibe bei dem, was ich kenne, weil es mir Sicherheit gibt.", "H"], ["Nichts davon trifft es.", null]] },
