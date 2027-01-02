@@ -7,6 +7,51 @@
   # COACH_SLUG appears in config.js on purpose; tell the secrets scanner not to fail the build over it
   SECRETS_SCAN_OMIT_KEYS = "ADMIN_PIN,COACH_SLUG"
 
+# Sperre (01.01.2027): Diese Begleit- und Code-Dateien liegen im Repository, sollen aber nicht über die Webadresse
+# abrufbar sein. Jede Datei steht einzeln mit genauem Namen hier, bewusst ohne Platzhalter für ganze Ordner, damit
+# /.netlify/functions/... (darüber arbeiten Admin und Formulare) nie getroffen wird. force = true ist nötig, weil die
+# Dateien wirklich existieren. Kommt eine neue Begleit- oder Code-Datei dazu, gehört sie in diese Liste.
+[[redirects]]
+  from = "/README.md"
+  to = "/index.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/CLAUDE.md"
+  to = "/index.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/package.json"
+  to = "/index.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify.toml"
+  to = "/index.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify/functions/calendly.js"
+  to = "/index.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify/functions/leads.js"
+  to = "/index.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify/functions/submit.js"
+  to = "/index.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify/functions/systeme.js"
+  to = "/index.html"
+  status = 404
+  force = true
+
 # Clean links: / and /check-in both load index.html, which reads the assessment name from the address.
 [[redirects]]
   from = "/admin"

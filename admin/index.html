@@ -686,9 +686,11 @@ function openCalendly(){
 }
 
 /* ---------- systeme.io verbinden (01.01.2027) ----------
-   Neue Webinar-Anmeldungen kommen von selbst in die Liste. Der Admin erzeugt eine geheime Adresse; Yassi trägt
-   sie einmal in systeme.io ein (Einstellungen > Webhooks, Ereignis „Opt-in“). Übernommen wird jede Anmeldung.
-   Passt sie zum Webinar-Wort, zählt sie als Webinar-Anmeldung, sonst als Kontakt aus systeme.io. */
+   Neue Anmeldungen kommen von selbst in die Liste. Der Admin erzeugt eine geheime Adresse; Yassi trägt sie einmal
+   in systeme.io ein (Einstellungen > Webhooks, Ereignis „Kontakt-Tag hinzugefügt“). systeme.io sagt bei einer
+   Anmeldung nicht, über welche Seite sie kam. Verlässlich ist nur der Tag, den die Seite vergibt: Enthält er das
+   Anmelde-Wort (Standard „Anmeldung“), wird ein Lead angelegt und der Tag ist die Herkunft. Enthält er zusätzlich
+   das Webinar-Wort, zählt er als Webinar-Anmeldung. */
 async function openSysteme(){
   const sheet = document.getElementById("sheet");
   if (!data.systeme){
@@ -700,24 +702,28 @@ async function openSysteme(){
   document.getElementById("panel").innerHTML = `
     <div class="head"><div><h2>systeme.io verbinden</h2><p>Neue Kontakte automatisch übernehmen</p></div><button class="x" id="close" aria-label="Schließen">\u00d7</button></div>
     <section>
+      <p style="margin:0 0 10px">Ein Lead kommt hier an, sobald er in systeme.io einen Tag bekommt, in dem das Wort „${esc(y.tagwort)}“ vorkommt, zum Beispiel „Anmeldung Webinar (2026)“. Der Tag steht dann als Herkunft bei der Frau. Gib deshalb jeder Anmeldeseite in systeme.io einen eigenen Tag mit diesem Wort.</p>
       <ol style="margin:0 0 14px;padding-left:20px">
         <li>Kopier die Adresse unten.</li>
         <li>Öffne systeme.io, klick oben rechts auf dein Profilbild, dann „Einstellungen“ und „Webhooks“.</li>
-        <li>Klick auf „Erstellen“, füg die Adresse ein und wähl als Ereignis „Opt-in“ (Anmeldung über ein Formular). Ins Feld für das Geheimnis kannst du ein beliebiges Wort schreiben.</li>
+        <li>Füg die Adresse bei „URL“ ein und setz den Haken nur bei „Kontakt-Tag hinzugefügt“. Ins Feld „Geheim“ schreibst du ein beliebiges Wort. Notier es dir: systeme.io fragt wieder danach, wenn du den Webhook später änderst oder ein- und ausschaltest.</li>
         <li>Speichern. Mach danach eine Testanmeldung und schau hier nach, ob sie ankommt.</li>
       </ol>
       <div class="controls" style="grid-template-columns:1fr">
         <label for="sysUrl" style="font-size:13px;color:var(--muted);margin-bottom:-4px">Adresse für systeme.io</label>
         <input id="sysUrl" readonly value="${esc(y.url)}">
         <div class="knoepfe"><button class="btn sm" id="sysCopy">Adresse kopieren</button></div>
-        <label for="sysFilter" style="font-size:13px;color:var(--muted);margin-bottom:-4px">Als Webinar-Anmeldung zählen, wenn dieses Wort im Namen des Funnels, der Seite oder eines Tags vorkommt</label>
+        <label for="sysTag" style="font-size:13px;color:var(--muted);margin-bottom:-4px">Als neue Anmeldung zählen, wenn dieses Wort im Tag vorkommt</label>
+        <input id="sysTag" value="${esc(y.tagwort)}">
+        <label for="sysFilter" style="font-size:13px;color:var(--muted);margin-bottom:-4px">Als Webinar-Anmeldung zählen, wenn zusätzlich dieses Wort im Tag vorkommt</label>
         <input id="sysFilter" value="${esc(y.filter)}">
         <div class="knoepfe"><button class="btn ghost sm" id="sysSave">Einstellungen speichern</button></div>
       </div>
       <h3 style="margin-top:18px">Letzte Meldungen aus systeme.io</h3>
-      ${(y.letzte || []).length ? `<div class="kv" style="grid-template-columns:110px 1fr">${y.letzte.map(m => `<span>${esc(fmt(m.at))}</span><span>${esc([m.funnel && "Funnel: " + m.funnel, m.seite && "Seite: " + m.seite, (m.tags || []).length && "Tag: " + m.tags.join(", ")].filter(Boolean).join(" · ") || "ohne Funnel-Angabe")}<br><b>${esc(m.ergebnis)}</b></span>`).join("")}</div>`
+      ${(y.letzte || []).length ? `<div class="kv" style="grid-template-columns:110px 1fr">${y.letzte.map(m => `<span>${esc(fmt(m.at))}</span><span>${esc((m.tags || []).length ? "Tag: " + m.tags.join(", ") : "ohne Tag")}<br><b>${esc(m.ergebnis)}</b></span>`).join("")}</div>`
         : `<p class="sys-note">Noch keine. Sobald systeme.io die erste Anmeldung schickt, steht sie hier.</p>`}
-      <p class="sys-note" style="margin-top:14px">Jede Anmeldung über ein Formular in systeme.io kommt in deine Liste, mit dem Namen des Funnels als Herkunft. Hier stehen keine Namen und E-Mail-Adressen, nur woher die Meldung kam und was damit passiert ist. Die Einwilligung dieser Frauen liegt bei systeme.io.</p>
+      <p class="sys-note" style="margin-top:14px">Hier stehen keine Namen und E-Mail-Adressen, nur welcher Tag vergeben wurde und was damit passiert ist. Die Einwilligung dieser Frauen liegt bei systeme.io.</p>
+      ${(y.aufbau || []).length ? `<details style="margin-top:6px"><summary class="sys-note" style="cursor:pointer;margin:0">Technische Angaben zur letzten Meldung (ohne Namen und Adressen)</summary><p class="sys-note" style="overflow-wrap:anywhere;margin-top:6px">${y.aufbau.map(esc).join(", ")}</p></details>` : ""}
       <div class="acts"><button class="linkbtn" id="sysNeu">Neue Adresse erzeugen (die alte gilt dann nicht mehr)</button></div>
     </section>`;
   sheet.classList.add("on");
@@ -725,7 +731,7 @@ async function openSysteme(){
   sheet.onclick = e => { if (e.target === sheet) sheet.classList.remove("on"); };
   document.getElementById("sysCopy").onclick = async () => { try { await navigator.clipboard.writeText(y.url); toast("Adresse kopiert"); } catch(e){ document.getElementById("sysUrl").select(); toast("Markiert. Bitte von Hand kopieren."); } };
   const sichern = async extra => {
-    const r = await api(Object.assign({ pin: session.pin, action: "systeme-einrichten", filter: document.getElementById("sysFilter").value }, extra));
+    const r = await api(Object.assign({ pin: session.pin, action: "systeme-einrichten", filter: document.getElementById("sysFilter").value, tagwort: document.getElementById("sysTag").value }, extra));
     if (!r.ok) return toast(r.error, 3500);
     data.systeme = r.systeme; openSysteme(); toast(extra ? "Neue Adresse erzeugt" : "Gespeichert");
   };

@@ -53,9 +53,11 @@ This replaces the quiz repo. Upload the contents of this folder to the same GitH
 
 ## systeme.io (new contacts, automatic)
 
-- "systeme.io verbinden" in `/admin` creates a secret address. Paste it in systeme.io under Settings > Webhooks > Create, event "Opt-in".
-- Every signup through a systeme.io form becomes a lead, with the funnel name as its origin. If the funnel, page or tag name contains the webinar word (default "webinar") it counts as a webinar signup, otherwise it is listed as a contact from systeme.io.
-- The panel shows the last five messages from systeme.io (no names or emails) and what happened to each.
+- "systeme.io verbinden" in `/admin` creates a secret address. Paste it in systeme.io under Settings > Webhooks, event "Kontakt-Tag hinzugefügt" only.
+- systeme.io does not say which page a signup came from; only the tag a page assigns is reliable. A lead is created when a contact gets a tag containing the signup word (default "Anmeldung"), e.g. "Anmeldung Webinar (2026)". The tag name is shown as her origin.
+- If the tag also contains the webinar word (default "webinar") it counts as a webinar signup. Other tags and other events are ignored.
+- Every signup page in systeme.io therefore needs its own tag containing the signup word.
+- The panel shows the last five messages from systeme.io (tag and result, no names or emails).
 
 ## Deleting entries
 
