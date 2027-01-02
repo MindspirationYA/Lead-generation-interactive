@@ -122,6 +122,18 @@ exports.handler = async (event) => {
       else await call.delete(id);
       return json(200, { ok: true, id, action });
     }
+    // 02.01.2027: "Gekommen über". Yassi trägt selbst ein, über welchen Weg eine Frau gekommen ist (Instagram,
+    // E-Mail, DM, Empfehlung ...). Gilt für die Frau, also je E-Mail-Adresse, nicht je Eintrag. Ein leerer Wert
+    // entfernt die Angabe. Der Schlüssel im Speicher ist ein Hash, die Adresse steht nur im Inhalt.
+    if (action === "kanal") {
+      const email = String(p.email || "").trim().toLowerCase().slice(0, 160);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { error: "Ohne E-Mail-Adresse lässt sich das nicht speichern." });
+      const kanal = String(p.kanal || "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const ks = getStore("kanal"), key = crypto.createHash("sha256").update(email).digest("hex").slice(0, 40);
+      if (kanal) await ks.setJSON(key, { email, kanal, at: new Date().toISOString() });
+      else await ks.delete(key);
+      return json(200, { ok: true, email, kanal });
+    }
     // 01.01.2027: systeme.io verbinden. Erzeugt die geheime Adresse, an die systeme.io neue Anmeldungen schickt,
     // und speichert das Webinar-Wort. "neu" erzeugt eine neue Adresse, die alte gilt dann nicht mehr.
     if (action === "systeme-einrichten") {
@@ -170,10 +182,14 @@ exports.handler = async (event) => {
     const ts = getStore("termine");
     const tKeys = (await ts.list().catch(() => ({ blobs: [] }))).blobs.map(b => b.key).slice(0, 1000);
     const termine = (await Promise.all(tKeys.map(k => ts.get(k, { type: "json" }).catch(() => null)))).filter(Boolean);
+    const kst = getStore("kanal");
+    const kKeys = (await kst.list().catch(() => ({ blobs: [] }))).blobs.map(b => b.key).slice(0, 2000);
+    const kanal = {};
+    (await Promise.all(kKeys.map(k => kst.get(k, { type: "json" }).catch(() => null)))).forEach(k => { if (k && k.email && k.kanal) kanal[k.email] = k.kanal; });
     const cc = await getStore("calendly").get("config", { type: "json" }).catch(() => null);
     const calendly = cc && cc.signing_key ? { name: cc.name || "", verbunden_at: cc.verbunden_at || null } : null;
     return json(200, { coach: { slug: COACH_SLUG || "coach", name: COACH_NAME || COACH_SLUG || "Leads" }, leads, hidden: versteckt,
-      webinar: st.webinar || {}, community: st.community || {}, statusStand: st.stand || null, calls, termine, calendly,
+      webinar: st.webinar || {}, community: st.community || {}, statusStand: st.stand || null, calls, termine, calendly, kanal,
       systeme: systemeInfo(await getStore("systeme").get("config", { type: "json" }).catch(() => null), event) });
   } catch (e) { return json(502, { error: "Could not read the leads store", detail: String(e.message || e) }); }
 };

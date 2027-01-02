@@ -59,6 +59,11 @@ This replaces the quiz repo. Upload the contents of this folder to the same GitH
 - Every signup page in systeme.io therefore needs its own tag containing the signup word.
 - The panel shows the last five messages from systeme.io (tag and result, no names or emails).
 
+## "Gekommen über" (how she found you)
+
+- In a lead's panel Yassi picks how the woman came: Instagram, E-Mail, DM, Empfehlung or her own word ("Sonstiges"). systeme.io does not report this.
+- It is saved per woman (per email, store `kanal`), shown as a bubble "über …" in the list, offered as a filter in the dropdown and included in the CSV export.
+
 ## Deleting entries
 
 - "Ausblenden" hides an entry and can be undone. "Endgültig löschen" (second tap confirms) removes that one entry for good, meant for test entries.
