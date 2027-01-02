@@ -122,6 +122,32 @@ exports.handler = async (event) => {
       else await call.delete(id);
       return json(200, { ok: true, id, action });
     }
+    // 02.01.2027: "Gekommen über". Yassi trägt selbst ein, über welchen Weg eine Frau gekommen ist (Instagram,
+    // E-Mail, DM, Empfehlung ...). Gilt für die Frau, also je E-Mail-Adresse, nicht je Eintrag. Ein leerer Wert
+    // entfernt die Angabe. Der Schlüssel im Speicher ist ein Hash, die Adresse steht nur im Inhalt.
+    if (action === "kanal") {
+      const email = String(p.email || "").trim().toLowerCase().slice(0, 160);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { error: "Ohne E-Mail-Adresse lässt sich das nicht speichern." });
+      const kanal = String(p.kanal || "").replace(/\s+/g, " ").trim().slice(0, 40);
+      const ks = getStore("kanal"), key = crypto.createHash("sha256").update(email).digest("hex").slice(0, 40);
+      if (kanal) await ks.setJSON(key, { email, kanal, at: new Date().toISOString() });
+      else await ks.delete(key);
+      return json(200, { ok: true, email, kanal });
+    }
+    // 02.01.2027: Bubbles von Hand. "status" übersteuert die drei Webinar-Bubbles für eine Frau (true = zeigen,
+    // false = nicht zeigen, fehlt = automatisch). "eigene" sind frei vergebene Bubbles, z. B. "Kundin".
+    // Gilt je E-Mail-Adresse. Ist beides leer, wird der Eintrag im Speicher entfernt.
+    if (action === "marken") {
+      const email = String(p.email || "").trim().toLowerCase().slice(0, 160);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { error: "Ohne E-Mail-Adresse lässt sich das nicht speichern." });
+      const status = {};
+      ["angemeldet", "teilgenommen", "workbook"].forEach(k => { if (p.status && typeof p.status[k] === "boolean") status[k] = p.status[k]; });
+      const eigene = [...new Set((Array.isArray(p.eigene) ? p.eigene : []).map(x => String(x || "").replace(/\s+/g, " ").trim().slice(0, 30)).filter(Boolean))].slice(0, 8);
+      const ms = getStore("marken"), key = crypto.createHash("sha256").update(email).digest("hex").slice(0, 40);
+      if (Object.keys(status).length || eigene.length) await ms.setJSON(key, { email, status, eigene, at: new Date().toISOString() });
+      else await ms.delete(key);
+      return json(200, { ok: true, email, marken: { status, eigene } });
+    }
     // 01.01.2027: systeme.io verbinden. Erzeugt die geheime Adresse, an die systeme.io neue Anmeldungen schickt,
     // und speichert das Webinar-Wort. "neu" erzeugt eine neue Adresse, die alte gilt dann nicht mehr.
     if (action === "systeme-einrichten") {
@@ -170,10 +196,41 @@ exports.handler = async (event) => {
     const ts = getStore("termine");
     const tKeys = (await ts.list().catch(() => ({ blobs: [] }))).blobs.map(b => b.key).slice(0, 1000);
     const termine = (await Promise.all(tKeys.map(k => ts.get(k, { type: "json" }).catch(() => null)))).filter(Boolean);
+    // 02.01.2027: Wer über Calendly bucht, ohne in der Liste zu stehen, bekommt hier einmalig eine eigene Zeile
+    // (Quelle "calendly"). Der Merker im Speicher "termin-lead" sorgt dafür, dass eine gelöschte Zeile nicht
+    // wiederkommt. Abgesagte Buchungen legen keine Zeile an.
+    const bekannt = new Set(leads.map(l => String(l.email || "").trim().toLowerCase()).filter(Boolean));
+    const ohne = new Map();
+    termine.forEach(t => { if (!t.email || t.status === "storniert" || bekannt.has(t.email)) return;
+      const a = ohne.get(t.email); if (!a || String(t.gebucht_at) < String(a.gebucht_at)) ohne.set(t.email, t); });
+    if (ohne.size) {
+      const tl = getStore("termin-lead"), jetzt = new Date().toISOString();
+      await Promise.all([...ohne.values()].slice(0, 50).map(async t => {
+        const h = crypto.createHash("sha256").update(t.email).digest("hex");
+        if (await tl.get(h.slice(0, 40), { type: "json" }).catch(() => null)) return;
+        const d = new Date(String(t.gebucht_at || "")), created_at = isNaN(d) || d.getTime() > Date.now() ? jetzt : d.toISOString();
+        const row = { id: `${created_at.replace(/[-:.TZ]/g, "")}-${h.slice(0, 8)}`, created_at, coach_id: COACH_SLUG || "coach",
+          assessment_id: "calendly", assessment_title: "Call über Calendly", name: t.name || t.email, whatsapp: null, email: t.email, instagram: null,
+          pattern: "", pattern_label: "", scores: {}, picks: {}, lowest: null, overall: null, branch: null,
+          lead_extra: { herkunft: "Calendly" }, answers: [], actions: [], meta: { import: "calendly" } };
+        await store.setJSON(row.id, row);
+        await tl.setJSON(h.slice(0, 40), { id: row.id, at: jetzt });
+        leads.push(row);
+      }));
+      leads.sort((a, b) => String(b.id).localeCompare(String(a.id)));
+    }
+    const mst = getStore("marken");
+    const mKeys = (await mst.list().catch(() => ({ blobs: [] }))).blobs.map(b => b.key).slice(0, 2000);
+    const marken = {};
+    (await Promise.all(mKeys.map(k => mst.get(k, { type: "json" }).catch(() => null)))).forEach(m => { if (m && m.email) marken[m.email] = { status: m.status || {}, eigene: m.eigene || [] }; });
+    const kst = getStore("kanal");
+    const kKeys = (await kst.list().catch(() => ({ blobs: [] }))).blobs.map(b => b.key).slice(0, 2000);
+    const kanal = {};
+    (await Promise.all(kKeys.map(k => kst.get(k, { type: "json" }).catch(() => null)))).forEach(k => { if (k && k.email && k.kanal) kanal[k.email] = k.kanal; });
     const cc = await getStore("calendly").get("config", { type: "json" }).catch(() => null);
     const calendly = cc && cc.signing_key ? { name: cc.name || "", verbunden_at: cc.verbunden_at || null } : null;
     return json(200, { coach: { slug: COACH_SLUG || "coach", name: COACH_NAME || COACH_SLUG || "Leads" }, leads, hidden: versteckt,
-      webinar: st.webinar || {}, community: st.community || {}, statusStand: st.stand || null, calls, termine, calendly,
+      webinar: st.webinar || {}, community: st.community || {}, statusStand: st.stand || null, calls, termine, calendly, kanal, marken,
       systeme: systemeInfo(await getStore("systeme").get("config", { type: "json" }).catch(() => null), event) });
   } catch (e) { return json(502, { error: "Could not read the leads store", detail: String(e.message || e) }); }
 };
