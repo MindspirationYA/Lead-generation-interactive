@@ -64,6 +64,16 @@ This replaces the quiz repo. Upload the contents of this folder to the same GitH
 - In a lead's panel Yassi picks how the woman came: Instagram, E-Mail, DM, Empfehlung or her own word ("Sonstiges"). systeme.io does not report this.
 - It is saved per woman (per email, store `kanal`), shown as a bubble "über …" in the list, offered as a filter in the dropdown and included in the CSV export.
 
+## Bubbles by hand
+
+- In a lead's panel, the three webinar bubbles ("Webinar angemeldet", "Webinar teilgenommen", "Workbook ausgefüllt") can be switched on or off by hand. Her choice wins over the automatic value; tapping back to the automatic value removes the override.
+- "Eigene Bubbles": free labels such as "Kundin" (max 8 per woman). They show in the list and can be filtered in the dropdown.
+- Both are saved per woman (per email, store `marken`).
+
+## Calendly bookings from women not yet in the list
+
+- When the list is loaded, every active Calendly booking whose email is not in the list creates one entry (source `calendly`). A marker in store `termin-lead` keeps a deleted entry from coming back.
+
 ## Deleting entries
 
 - "Ausblenden" hides an entry and can be undone. "Endgültig löschen" (second tap confirms) removes that one entry for good, meant for test entries.
